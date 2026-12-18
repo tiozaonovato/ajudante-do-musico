@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ajudante do Músico — samba e pagode de ouvido</title>
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+
+<header class="topo">
+  <div class="miolo">
+    <h1>Ajudante do Músico</h1>
+    <span class="etapa" id="badgeTom">Dó maior</span>
+    <p>Tirar samba e pagode de ouvido pela harmonia funcional. Cavaquinho em Ré–Sol–Si–Ré.</p>
+  </div>
+</header>
+
+<main>
+
+  <!-- ---------- 1. Tom ---------- -->
+  <section class="cartao">
+    <h2>Tom da música</h2>
+    <div class="linha-escolha">
+      <div class="campo">
+        <label for="selTom">Tom</label>
+        <select id="selTom"></select>
+      </div>
+      <div class="campo">
+        <label for="selModo">Modo</label>
+        <select id="selModo">
+          <option value="maior">Maior</option>
+          <option value="menor">Menor</option>
+        </select>
+      </div>
+      <p class="nota-tom">
+        As sugestões e os graus seguem o tom escolhido aqui. O acorde que você
+        escolhe pode ser qualquer um, inclusive de fora do tom.
+      </p>
+    </div>
+  </section>
+
+  <!-- ---------- 2. Escolher o acorde (vale sempre) ---------- -->
+  <section class="cartao">
+    <h2 id="tituloEscolha">Escolher o primeiro acorde</h2>
+
+    <div class="linha-escolha">
+      <div class="campo">
+        <label for="selNota">Nota</label>
+        <select id="selNota"></select>
+      </div>
+      <div class="campo">
+        <label for="selTipo">Tipo</label>
+        <select id="selTipo"></select>
+      </div>
+      <div class="campo campo-resultado">
+        <label>Acorde escolhido</label>
+        <output id="preVisualizacao" class="previa">C</output>
+      </div>
+      <button class="principal" id="btnAdicionar">Adicionar à sequência</button>
+    </div>
+
+    <div class="linha-digitar">
+      <div class="campo campo-largo">
+        <label for="txtAcorde">Ou digite o acorde</label>
+        <input type="text" id="txtAcorde" placeholder="C, Am, G7, F#m7(b5), Bb…"
+               autocomplete="off" spellcheck="false">
+      </div>
+      <button id="btnDigitar">Usar o que digitei</button>
+    </div>
+
+    <div id="avisoAcorde" role="status" aria-live="polite"></div>
+
+    <p class="dica-escolha">
+      Esta escolha vale para o primeiro acorde e para qualquer próximo, mesmo
+      que não esteja nas sugestões. Depois dele, as sugestões continuam normalmente.
+    </p>
+  </section>
+
+  <!-- ---------- 3. Sua sequência ---------- -->
+  <section class="cartao">
+    <h2>Sua sequência</h2>
+    <p class="dica">Clique em qualquer acorde para selecioná-lo (fica verde) e editá-lo:
+    em <b>⇄ tipo</b> você escolhe qual baixo deste mesmo acorde (fundamental, terça,
+    quinta, sétima ou passagem); em <b>⇄ outras posições</b>, a forma no braço.
+    Também pode repetir ou remover. O verde marca qual cartão você está editando.</p>
+    <div class="sequencia" id="sequencia"></div>
+    <div class="acoes-sequencia">
+      <button id="btnDesfazer" disabled>↶ Desfazer último</button>
+      <button id="btnLimpar" disabled>✕ Limpar tudo</button>
+    </div>
+  </section>
+
+  <!-- ---------- 4. As sugestões ---------- -->
+  <section class="cartao">
+    <h2>O que vem depois?</h2>
+
+    <div class="legenda-niveis" aria-hidden="true">
+      <span class="item-legenda"><i class="amostra alto"></i> muito provável</span>
+      <span class="item-legenda"><i class="amostra medio"></i> provável</span>
+      <span class="item-legenda"><i class="amostra baixo"></i> menos comum</span>
+    </div>
+
+    <div class="bolhas" id="bolhas"></div>
+    <button id="btnVerMais" class="escondido">↓ Ver mais sugestões</button>
+    <div class="explicacao" id="explicacao"></div>
+    <p id="infoResto" style="font-size:12.5px;color:#5d6773;margin:12px 0 0"></p>
+  </section>
+
+  <!-- ---------- 5. O desenho no braço ---------- -->
+  <section class="cartao escondido" id="cartaoDesenho">
+    <h2>No braço do cavaquinho</h2>
+    <div class="area-desenho" id="desenhoPrincipal"></div>
+    <div class="variacoes escondido" id="variacoes"></div>
+  </section>
+
+  <p class="rodape">
+    Regras musicais em <code>harmonia.js</code> · desenhos em <code>cavaco.js</code> ·
+    <a href="testes.html">ver os testes automáticos</a>
+  </p>
+
+</main>
+
+<script src="harmonia.js"></script>
+<script src="cavaco.js"></script>
+<script src="som.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

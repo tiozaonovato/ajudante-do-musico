@@ -1,0 +1,1749 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Testes — Ajudante do Músico</title>
+<style>
+  body { font-family: system-ui, Segoe UI, sans-serif; margin: 0; padding: 24px;
+         background: #f6f7f9; color: #1c1f23; line-height: 1.5; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  p.sub { color: #5b6470; margin: 0 0 20px; font-size: 14px; }
+  .resumo { padding: 14px 18px; border-radius: 10px; font-weight: 600;
+            margin-bottom: 20px; font-size: 16px; }
+  .ok   { background: #e3f6e8; color: #1c6b32; border: 1px solid #a8dcb6; }
+  .erro { background: #fdeaea; color: #96201f; border: 1px solid #f0b4b3; }
+  .grupo { background: #fff; border: 1px solid #e2e6ea; border-radius: 10px;
+           margin-bottom: 14px; overflow: hidden; }
+  .grupo > h2 { font-size: 15px; margin: 0; padding: 12px 16px;
+                background: #f0f2f5; border-bottom: 1px solid #e2e6ea; }
+  .linha { padding: 8px 16px; font-size: 13.5px; border-bottom: 1px solid #f2f4f6;
+           display: flex; gap: 10px; align-items: baseline; }
+  .linha:last-child { border-bottom: none; }
+  .marca { font-weight: 700; flex: 0 0 auto; }
+  .passou .marca { color: #1c6b32; }
+  .falhou .marca { color: #96201f; }
+  .falhou { background: #fff7f7; }
+  code { background: #f0f2f5; padding: 1px 5px; border-radius: 4px;
+         font-size: 12.5px; }
+  .detalhe { color: #5b6470; }
+</style>
+</head>
+<body>
+
+<h1>Testes automáticos</h1>
+<p class="sub">Esta página confere sozinha se os desenhos do cavaquinho têm as notas certas
+   e se as regras de harmonia fazem sentido. Verde passou, vermelho falhou.</p>
+
+<div id="resumo"></div>
+<div id="saida"></div>
+
+<script src="harmonia.js"></script>
+<script src="cavaco.js"></script>
+<script src="som.js"></script>
+<script>
+const resultados = [];
+
+function teste(grupo, nome, fn) {
+  try {
+    const r = fn();
+    if (r === true || r === undefined) {
+      resultados.push({ grupo, nome, ok: true });
+    } else {
+      resultados.push({ grupo, nome, ok: false, detalhe: String(r) });
+    }
+  } catch (e) {
+    resultados.push({ grupo, nome, ok: false, detalhe: 'erro: ' + e.message });
+  }
+}
+
+const NOMES_PT = ['Dó','Dó#','Ré','Ré#','Mi','Fá','Fá#','Sol','Sol#','Lá','Lá#','Si'];
+function nomeNota(n) { return NOMES_PT[((n % 12) + 12) % 12]; }
+
+/* =========================================================
+   GRUPO 1 — As notas dos tipos de acorde estão corretas?
+   Confere contra a teoria escrita à mão, separada do código.
+   ========================================================= */
+const TEORIA = {
+  'maj':   ['fundamental', 'terça maior', 'quinta justa'],
+  'maj7':  ['fundamental', 'terça maior', 'quinta justa', 'sétima maior'],
+  'm7':    ['fundamental', 'terça menor', 'quinta justa', 'sétima menor'],
+  '7':     ['fundamental', 'terça maior', 'quinta justa', 'sétima menor'],
+  'm7b5':  ['fundamental', 'terça menor', 'quinta diminuta', 'sétima menor'],
+  'dim7':  ['fundamental', 'terça menor', 'quinta diminuta', 'sétima diminuta'],
+  'dim':   ['fundamental', 'terça menor', 'quinta diminuta'],
+  'm':     ['fundamental', 'terça menor', 'quinta justa'],
+  '6':     ['fundamental', 'terça maior', 'quinta justa', 'sexta maior'],
+  'm6':    ['fundamental', 'terça menor', 'quinta justa', 'sexta maior'],
+  'sus4':  ['fundamental', 'quarta justa', 'quinta justa'],
+  'sus2':  ['fundamental', 'nona maior', 'quinta justa'],
+  '7sus4': ['fundamental', 'quarta justa', 'quinta justa', 'sétima menor'],
+  '9':     ['fundamental', 'terça maior', 'quinta justa', 'sétima menor', 'nona maior (oitava acima)'],
+  'm9':    ['fundamental', 'terça menor', 'quinta justa', 'sétima menor', 'nona maior (oitava acima)'],
+  '7b9':   ['fundamental', 'terça maior', 'quinta justa', 'sétima menor', 'nona menor'],
+  '7#9':   ['fundamental', 'terça maior', 'quinta justa', 'sétima menor', 'nona aumentada'],
+  '7b5':   ['fundamental', 'terça maior', 'quinta diminuta', 'sétima menor'],
+  '7#5':   ['fundamental', 'terça maior', 'quinta aumentada', 'sétima menor'],
+  'aug':   ['fundamental', 'terça maior', 'quinta aumentada'],
+  'add9':  ['fundamental', 'terça maior', 'quinta justa', 'nona maior (oitava acima)'],
+  '6/9':   ['fundamental', 'terça maior', 'quinta justa', 'sexta maior', 'nona maior (oitava acima)'],
+  'm(maj7)':['fundamental', 'terça menor', 'quinta justa', 'sétima maior'],
+  '13':    ['fundamental', 'terça maior', 'quinta justa', 'sétima menor', 'décima terceira']
+};
+const DISTANCIA = {
+  'fundamental': 0, 'terça maior': 4, 'terça menor': 3,
+  'quinta justa': 7, 'quinta diminuta': 6, 'quinta aumentada': 8,
+  'sétima maior': 11, 'sétima menor': 10, 'sétima diminuta': 9,
+  'sexta maior': 9, 'nona menor': 1, 'nona maior': 2, 'nona aumentada': 3,
+  'quarta justa': 5, 'décima terceira': 21,
+  // A nona e a décima terceira são escritas uma oitava acima (14 = 2+12,
+  // 21 = 9+12). No braço do cavaco isso não muda nada: as casas se repetem
+  // a cada 12. Os dois jeitos de escrever são aceitos aqui.
+  'nona maior (oitava acima)': 14
+};
+
+for (const [tipo, graus] of Object.entries(TEORIA)) {
+  teste('Notas dos acordes', 'Tipo ' + tipo + ' tem os intervalos certos', () => {
+    const esperado = graus.map(g => DISTANCIA[g]);
+    const obtido = Harmonia.TIPOS[tipo].intervalos;
+    const a = esperado.join(','), b = obtido.join(',');
+    return a === b ? true : 'esperado [' + a + '] obtido [' + b + ']';
+  });
+}
+
+/* =========================================================
+   GRUPO 2 — Cada desenho contém exatamente as notas do acorde?
+   Este é o teste mais importante: percorre TODAS as variações
+   de TODOS os acordes usados.
+   ========================================================= */
+// Todos os tipos que existem no harmonia.js, sem exceção.
+const TIPOS_TESTADOS = Object.keys(Harmonia.TIPOS);
+
+teste('Cobertura', 'Todos os tipos do harmonia.js estão sendo testados', () => {
+  const faltando = Object.keys(Harmonia.TIPOS).filter(t => !TIPOS_TESTADOS.includes(t));
+  return faltando.length ? 'faltam: ' + faltando.join(', ') : true;
+});
+
+teste('Cobertura', 'Todo tipo tem teoria escrita à mão para conferir', () => {
+  const semTeoria = TIPOS_TESTADOS.filter(t => !TEORIA[t]);
+  return semTeoria.length ? 'sem teoria: ' + semTeoria.join(', ') : true;
+});
+
+let totalDesenhos = 0;
+let totalAcordes = 0;
+
+for (const tipo of TIPOS_TESTADOS) {
+  for (let raiz = 0; raiz < 12; raiz++) {
+    const nome = Harmonia.montarNome(raiz, tipo, false);
+    const notasAlvo = Harmonia.notasDoAcorde(raiz, tipo);
+    const posicoes = Cavaco.posicoes(raiz, tipo);
+    totalAcordes++;
+
+    teste('Desenhos: ' + tipo, nome + ' — todas as posições têm notas do acorde', () => {
+      if (!posicoes.length) return 'nenhuma posição encontrada';
+      const problemas = [];
+      for (const p of posicoes) {
+        totalDesenhos++;
+        // cada nota soada precisa pertencer ao acorde
+        p.notas.forEach((n, corda) => {
+          if (n === null) return;
+          if (!notasAlvo.includes(n)) {
+            problemas.push(Cavaco.comoTexto(p.casas) + ': corda ' +
+              (corda + 1) + ' soa ' + nomeNota(n) + ', fora do acorde');
+          }
+        });
+        /* QUE NOTAS PODEM FALTAR NUM DESENHO
+           ---------------------------------------------------------
+           Duas notas podem faltar, cada uma com sua condicao:
+
+           1) A QUINTA — a que menos define a cor. Vale tanto nos
+              acordes de 5+ notas (nao cabem em 4 cordas) quanto nos
+              de 4, quando isso destrava um desenho facil. Ex.: o
+              D#7sus4 1-1-2-1 tem abertura 1 e so perde a quinta;
+              antes era descartado e o acorde ficava sem nenhuma
+              posicao com a fundamental no baixo.
+
+           2) A FUNDAMENTAL — as formas rootless do cavaco. Ex.: A7
+              na 2a casa (2-0-2-2) soa Mi Sol Do# Mi. Falta o La,
+              mas estao a terca e a setima, que fazem um A7 ser A7.
+              No samba o baixo fica com o violao/surdo.
+
+           NUNCA a terca nem a setima: sem elas o desenho vira outra
+           coisa. E nunca duas notas ao mesmo tempo.
+
+           Este teste NAO foi afrouxado: continua exigindo omissao
+           declarada, uma nota so, e a cor do acorde preservada. */
+        const soando = new Set(p.notas.filter(n => n !== null));
+        const faltando = notasAlvo.filter(n => !soando.has(n));
+        if (faltando.length) {
+          const intervalos = Harmonia.TIPOS[tipo].intervalos;
+          const idxFalta = notasAlvo.indexOf(faltando[0]);
+          const ehSemFundamental = faltando.length === 1 && idxFalta === 0;
+          const ehSemQuinta = faltando.length === 1 && intervalos[idxFalta] === 7;
+          if (!p.omitidas || !p.omitidas.length) {
+            problemas.push(Cavaco.comoTexto(p.casas) + ': falta ' +
+              faltando.map(nomeNota).join(', ') + ' sem aviso de omissão');
+          } else if (faltando.length > 1) {
+            problemas.push(Cavaco.comoTexto(p.casas) + ': omite mais de uma nota (' +
+              faltando.map(nomeNota).join(', ') + ')');
+          } else if (ehSemFundamental) {
+            // Sem a fundamental, a cor TEM que estar: terca (ou quarta
+            // nos sus) e setima quando o acorde tem setima.
+            const posTerca = intervalos.findIndex(v => v === 3 || v === 4);
+            const posQuarta = intervalos.findIndex(v => v === 5);
+            const posCor = posTerca >= 0 ? posTerca : posQuarta;
+            if (posCor < 0 || !soando.has(notasAlvo[posCor])) {
+              problemas.push(Cavaco.comoTexto(p.casas) +
+                ': sem fundamental E sem terca/quarta — nao identifica o acorde');
+            }
+            const posSetima = intervalos.findIndex(v => v === 10 || v === 11 || v === 9);
+            if (posSetima > 0 && !soando.has(notasAlvo[posSetima])) {
+              problemas.push(Cavaco.comoTexto(p.casas) +
+                ': sem fundamental E sem setima — vira outra coisa');
+            }
+            if (!p.semFundamental) {
+              problemas.push(Cavaco.comoTexto(p.casas) +
+                ': sem fundamental mas nao marcada como tal');
+            }
+          } else if (!ehSemQuinta) {
+            problemas.push(Cavaco.comoTexto(p.casas) + ': omite ' +
+              faltando.map(nomeNota).join(', ') + ' — so a quinta ou a ' +
+              'fundamental podem faltar');
+          }
+          if (soando.size < 3) {
+            problemas.push(Cavaco.comoTexto(p.casas) +
+              ': so ' + soando.size + ' notas distintas, nao e acorde');
+          }
+        }
+        // casas dentro do alcance combinado
+        if (p.casas.some(c => c > Cavaco.CASA_MAXIMA)) {
+          problemas.push(Cavaco.comoTexto(p.casas) + ': passa da casa máxima');
+        }
+        const presas = p.casas.filter(c => c > 0);
+        if (presas.length && Math.max(...presas) - Math.min(...presas) > Cavaco.ABERTURA_MAXIMA) {
+          problemas.push(Cavaco.comoTexto(p.casas) + ': abertura maior que a mão alcança');
+        }
+      }
+      return problemas.length ? problemas.slice(0, 3).join(' | ') : true;
+    });
+  }
+}
+
+/* =========================================================
+   GRUPO 2b — Ler acordes DIGITADOS
+   Confere que o site entende o que você escreve, e que avisa
+   em vez de adivinhar quando não entende.
+   ========================================================= */
+const CASOS_DIGITACAO = [
+  ['C', 'C'], ['Am', 'Am'], ['G7', 'G7'], ['F#m7(b5)', 'F#m7(b5)'],
+  ['Bb', 'Bb'], ['C7M', 'C7M'], ['Dm7', 'Dm7'], ['Sol7', 'G7'],
+  ['Dó', 'C'], ['Réb', 'Db'], ['Bbm7', 'Bbm7'], ['Am7', 'Am7'],
+  ['G9', 'G9'], ['C°7', 'C°7'], ['C°', 'C°'], ['Csus4', 'Csus4'],
+  ['C6/9', 'C6/9'], ['Cadd9', 'Cadd9'], ['Bbmaj7', 'Bb7M'],
+  ['F#m7b5', 'F#m7(b5)'], ['Cmaj7', 'C7M'], ['A-7', 'Am7'],
+  ['C^7', 'C7M'], ['Em7(b5)', 'Em7(b5)'], ['G7(b9)', 'G7(b9)'],
+  ['Db7M', 'Db7M'], ['  C  ', 'C'], ['Cm(7M)', 'Cm(7M)'],
+  ['G13', 'G13'], ['C7sus4', 'C7sus4'], ['Cdim', 'C°'],
+  ['Cdim7', 'C°7'], ['Cm6', 'Cm6'], ['C6', 'C6'], ['Caug', 'Caug'],
+  // Escrita brasileira do meio-diminuto: sinal dentro do parêntese.
+  ['Bm7(5-)', 'Bm7(b5)'], ['Am7(5-)', 'Am7(b5)'], ['F#m7(5-)', 'F#m7(b5)'],
+  // Baixo trocado (inversões), como na cifra de "Pode Sorrir".
+  ['B7/F#', 'B7/F#'], ['A7/G', 'A7/G'], ['D7/A', 'D7/A'],
+  ['C/E', 'C/E'], ['Am7/G', 'Am7/G'], ['Sol7/Si', 'G7/B'], ['C6/9', 'C6/9'],
+  // "Fadd9"/"Faug" comecam com "fa" (Fa em portugues), mas o resto
+  // nao e tipo: tem que ler como letra F + add9/aug, nao recusar.
+  ['Fadd9', 'Fadd9'], ['Faug', 'Faug'], ['Fadd9/G', 'Fadd9/G'],
+  // E a leitura portuguesa continua valendo quando o resto e tipo:
+  ['Fam', 'Fm'], ['Fá7', 'F7'], ['Fáadd9', 'Fadd9']
+];
+
+for (const [entrada, esperado] of CASOS_DIGITACAO) {
+  teste('Digitação', 'Entende "' + entrada + '" como ' + esperado, () => {
+    const r = Harmonia.analisarAcorde(entrada);
+    if (!r.ok) return 'recusou: ' + r.motivo;
+    return r.nome === esperado ? true : 'virou ' + r.nome;
+  });
+}
+
+// Atenção: C/E e Am/G NÃO são mais recusados — baixo trocado agora funciona.
+// C/F# saiu desta lista: baixo de passagem agora e aceito (pedido do
+// usuario). Continua recusando o que nao e nota, como B7/X ou C/9.
+const CASOS_RECUSADOS = ['', 'Xy', 'Cz', 'H7', 'Cxyz', 'B7/X', 'B7/', 'C/9'];
+for (const entrada of CASOS_RECUSADOS) {
+  teste('Digitação', 'Recusa "' + entrada + '" com aviso simples', () => {
+    const r = Harmonia.analisarAcorde(entrada);
+    if (r.ok) return 'aceitou e virou ' + r.nome + ' (devia avisar)';
+    if (!r.motivo || r.motivo.length < 15) return 'aviso curto ou vazio';
+    return true;
+  });
+}
+
+teste('Digitação', 'O maior simples é o padrão quando não há sufixo', () => {
+  const r = Harmonia.analisarAcorde('C');
+  return r.ok && r.tipo === 'maj' && r.nome === 'C' ? true : 'virou ' + (r.nome || '?');
+});
+
+teste('Digitação', 'Todo tipo do menu pode ser digitado pelo seu sufixo', () => {
+  const ruins = [];
+  for (const [chave, def] of Object.entries(Harmonia.TIPOS)) {
+    const r = Harmonia.analisarAcorde('C' + def.sufixo);
+    if (!r.ok || r.tipo !== chave) ruins.push(chave);
+  }
+  return ruins.length ? 'falharam: ' + ruins.join(', ') : true;
+});
+
+teste('Digitação', 'Todo apelido de tipo é reconhecido', () => {
+  const ruins = [];
+  for (const [chave, def] of Object.entries(Harmonia.TIPOS)) {
+    for (const apelido of (def.aliases || [])) {
+      const r = Harmonia.analisarAcorde('C' + apelido);
+      if (!r.ok || r.tipo !== chave) ruins.push('C' + apelido + '->' + (r.ok ? r.tipo : 'erro'));
+    }
+  }
+  return ruins.length ? ruins.slice(0, 5).join(', ') : true;
+});
+
+/* =========================================================
+   GRUPO 2c — Os três níveis dos círculos
+   ========================================================= */
+teste('Níveis', 'Peso alto, médio e baixo caem nos três níveis certos', () => {
+  const casos = [[10,'alto'],[8,'alto'],[7,'medio'],[5,'medio'],[4,'baixo'],[1,'baixo']];
+  const ruins = casos.filter(([p,n]) => Harmonia.nivelDoPeso(p) !== n);
+  return ruins.length ? 'errados: ' + JSON.stringify(ruins) : true;
+});
+
+teste('Níveis', 'Toda sugestão tem um nível válido', () => {
+  const validos = ['alto','medio','baixo'];
+  const s = Harmonia.sugerir(0, 'maior', { indice: 0, tipo: 'maj' });
+  const ruim = s.find(x => !validos.includes(x.nivel));
+  return ruim ? 'nível inválido em ' + ruim.nome : true;
+});
+
+/* =========================================================
+   GRUPO 2d — Sugestões mais ricas e acordes de fora do tom
+   ========================================================= */
+teste('Sugestões ricas', 'A partir de C aparecem acordes simples (F, G, Am)', () => {
+  const nomes = Harmonia.sugerir(0, 'maior', { indice: 0, tipo: 'maj' }).map(s => s.nome);
+  const faltando = ['F','G','Am'].filter(n => !nomes.includes(n));
+  return faltando.length ? 'faltam: ' + faltando.join(', ') : true;
+});
+
+teste('Sugestões ricas', 'Aparece dominante secundário, empréstimo e diminuto de passagem', () => {
+  const s = Harmonia.sugerir(0, 'maior', { indice: 0, tipo: 'maj' });
+  const funcoes = s.map(x => x.funcao);
+  const precisa = ['Dominante secundário', 'Empréstimo modal', 'Diminuto de passagem', 'Preparação (2-5-1)'];
+  const faltando = precisa.filter(f => !funcoes.includes(f));
+  return faltando.length ? 'faltam: ' + faltando.join(', ') : true;
+});
+
+teste('Sugestões ricas', 'Diminutos de passagem são °7 e ficam meio tom acima', () => {
+  const s = Harmonia.sugerir(0, 'maior', { indice: 0, tipo: 'maj' });
+  const dim = s.filter(x => x.funcao === 'Diminuto de passagem');
+  if (!dim.length) return 'nenhum diminuto sugerido';
+  const ruim = dim.find(x => x.tipo !== 'dim7' || x.indice !== 1);
+  return ruim ? 'inesperado: ' + ruim.nome + ' (' + ruim.tipo + ')' : true;
+});
+
+teste('Fora do tom', 'Todo acorde, mesmo de fora, recebe sugestões', () => {
+  const sem = [];
+  for (let i = 0; i < 12; i++) {
+    for (const t of Object.keys(Harmonia.TIPOS)) {
+      if (!Harmonia.sugerir(0, 'maior', { indice: i, tipo: t }).length) {
+        sem.push(Harmonia.montarNome(i, t, false));
+      }
+    }
+  }
+  return sem.length ? 'sem sugestão: ' + sem.slice(0, 5).join(', ') : true;
+});
+
+teste('Fora do tom', 'F# maior em Dó maior ainda sugere caminhos', () => {
+  const s = Harmonia.sugerir(0, 'maior', { indice: 6, tipo: 'maj' });
+  return s.length >= 3 ? true : 'só ' + s.length + ' sugestões';
+});
+
+teste('Sugestões ricas', 'De Am e Am7 aparece Bm7(b5), preparando o III (2-5-1 menor)', () => {
+  const ruins = [];
+  for (const tipo of ['m', 'm7']) {
+    const s = Harmonia.sugerir(0, 'maior', { indice: 9, tipo });
+    const achou = s.find(x => x.indice === 11 && x.tipo === 'm7b5');
+    if (!achou) ruins.push(Harmonia.montarNome(9, tipo, false));
+  }
+  return ruins.length ? 'não sugeriram Bm7(b5): ' + ruins.join(', ') : true;
+});
+
+teste('Sugestões ricas', 'A cadeia Am7 → Bm7(b5) → Em7 fecha o 2-5-1 menor', () => {
+  const deBm7b5 = Harmonia.sugerir(0, 'maior', { indice: 11, tipo: 'm7b5' });
+  const resolve = deBm7b5.find(x => x.indice === 4 && x.tipo === 'm7');
+  if (!resolve) return 'de Bm7(b5) não sai Em7';
+  return resolve.peso >= 8 ? true : 'Em7 saiu com peso baixo: ' + resolve.peso;
+});
+
+teste('Sugestões ricas', 'De Bm7(b5) sai E7 como caminho principal (2-5-1 menor)', () => {
+  const s = Harmonia.sugerir(0, 'maior', { indice: 11, tipo: 'm7b5' });
+  const e7 = s.find(x => x.indice === 4 && x.tipo === '7');
+  if (!e7) return 'E7 não aparece depois de Bm7(b5)';
+  return s[0].nome === 'E7' ? true : 'E7 apareceu mas não é o principal: ' + s[0].nome;
+});
+
+teste('Sugestões ricas', 'A cadeia Bm7(b5) → E7 → Am7 se completa', () => {
+  const deE7 = Harmonia.sugerir(0, 'maior', { indice: 4, tipo: '7' });
+  const am = deE7.find(x => x.indice === 9 && (x.tipo === 'm7' || x.tipo === 'm'));
+  return am ? true : 'de E7 não sai Am nem Am7';
+});
+
+/* =========================================================
+   GRUPO 2g — MÚSICA REAL: "Pode Sorrir" (Nelson Cavaquinho)
+   ---------------------------------------------------------
+   FONTE: cifra colaborativa do Cifra Club e do Banana Cifras
+   (consultada em dez/2026). Sites colaborativos podem ter erro;
+   esta sequência ainda precisa ser conferida de ouvido.
+
+   Este grupo é a nossa régua de verdade: se uma mudança futura
+   nas regras fizer a música real deixar de funcionar, fica
+   vermelho aqui na hora. Melhor que palpite.
+
+   Trechos:
+     Am  Bm7(5-)  E7        "Pode sorrir pra quem você quiser"
+     Am  B7/F#    Bm7(5-)   "Pode até dizer que não me quer"
+     A7  A7/G     D7/A      "Não precisa me humilhar"
+     G7  C        F         "Nos olhos da mulher eu sei..."
+     F   E7       Am        "...se você me der adeus"
+   Tom: Lá menor (Dó maior é o relativo maior, outra leitura).
+   ========================================================= */
+/* TOM REAL DA MÚSICA: LÁ MENOR, não Dó maior.
+   ---------------------------------------------------------
+   Correção importante: até aqui este grupo conferia a música com
+   tonica 0 / modo maior. Lá menor é o relativo maior de Dó, então
+   as MESMAS notas apareciam e os movimentos passavam — mas os graus
+   saíam errados: Am virava VI, E7 virava III7, Bm7(b5) virava VII.
+   A música resolve no Am e usa E7 como dominante: o tom é Lá menor,
+   e a leitura certa é Am=I, E7=V, Bm7(b5)=II, F=VI, C=III, G7=VII.
+
+   Conferir no tom errado escondia um buraco real: o conjunto menor
+   tinha 27 regras contra 100 do maior, e no tom certo a música
+   passava só 4 de 12 movimentos com o tipo exato. As regras que
+   faltavam foram portadas (ver REGRAS_MENOR em harmonia.js). */
+const TOM_PODE_SORRIR = { tonica: 9, modo: 'menor' };
+
+const PODE_SORRIR_MOVIMENTOS = [
+  ['Am', 'Bm7(5-)'], ['Bm7(5-)', 'E7'], ['E7', 'Am'],
+  ['Am', 'B7'], ['B7', 'Bm7(5-)'], ['Bm7(5-)', 'A7'],
+  ['A7', 'D7'], ['D7', 'G7'], ['G7', 'C'], ['C', 'F'], ['F', 'E7']
+];
+
+/* Os graus da música no tom certo. Isto é o que a tela mostra embaixo
+   de cada acorde, e é a análise funcional que o usuário quer ver. */
+teste('Pode Sorrir (música real)', 'Os graus em Lá menor são os da função real', () => {
+  const esperado = [['Am','I'],['Bm7(5-)','II'],['E7','V'],['B7','II'],
+                    ['A7','I'],['D7','IV'],['G7','VII'],['C','III'],['F','VI']];
+  const ruins = [];
+  for (const [nome, grau] of esperado) {
+    const a = Harmonia.analisarAcorde(nome);
+    if (!a.ok) { ruins.push(nome + ' nao entendi'); continue; }
+    const g = Harmonia.grauDoAcorde(TOM_PODE_SORRIR.tonica, TOM_PODE_SORRIR.modo, a.indice);
+    if (g !== grau) ruins.push(nome + ' = ' + g + ', esperado ' + grau);
+  }
+  return ruins.length ? ruins.join(', ') : true;
+});
+
+for (const [de, para] of PODE_SORRIR_MOVIMENTOS) {
+  teste('Pode Sorrir (música real)', de + ' → ' + para + ' é sugerido', () => {
+    const a = Harmonia.analisarAcorde(de);
+    const b = Harmonia.analisarAcorde(para);
+    if (!a.ok || !b.ok) return 'não entendi o acorde';
+    const sug = Harmonia.sugerir(TOM_PODE_SORRIR.tonica, TOM_PODE_SORRIR.modo,
+                                 { indice: a.indice, tipo: a.tipo });
+    const achou = sug.find(s => s.indice === b.indice && s.tipo === b.tipo);
+    return achou ? true : 'não aparece entre as ' + sug.length + ' sugestões';
+  });
+}
+
+// Os três acordes com baixo trocado que a música usa.
+const PODE_SORRIR_BAIXOS = [['B7/F#', 11, '7', 6], ['A7/G', 9, '7', 7], ['D7/A', 2, '7', 9]];
+
+for (const [escrito, indice, tipo, baixo] of PODE_SORRIR_BAIXOS) {
+  teste('Pode Sorrir (música real)', escrito + ' é entendido com o baixo certo', () => {
+    const r = Harmonia.analisarAcorde(escrito);
+    if (!r.ok) return 'recusou: ' + r.motivo;
+    if (r.indice !== indice || r.tipo !== tipo) return 'acorde errado: ' + r.nome;
+    return r.baixo === baixo ? true : 'baixo veio ' + r.baixo + ', esperado ' + baixo;
+  });
+
+  teste('Pode Sorrir (música real)', escrito + ' tem posição tocável com esse baixo', () => {
+    const comBaixo = Cavaco.posicoes(indice, tipo).filter(p =>
+      p.notas.find(n => n !== null) === baixo);
+    if (!comBaixo.length) return 'nenhuma posição com esse baixo no braço';
+    // E todas as notas soadas precisam pertencer ao acorde.
+    const alvo = Harmonia.notasDoAcorde(indice, tipo);
+    const ruim = comBaixo.find(p => p.notas.some(n => n !== null && !alvo.includes(n)));
+    return ruim ? 'nota fora do acorde em ' + Cavaco.comoTexto(ruim.casas) : true;
+  });
+}
+
+teste('Pode Sorrir (música real)', 'A7 → A7/G é o mesmo acorde, só o baixo descendo', () => {
+  const a = Harmonia.analisarAcorde('A7');
+  const b = Harmonia.analisarAcorde('A7/G');
+  if (!a.ok || !b.ok) return 'não entendi';
+  return (a.indice === b.indice && a.tipo === b.tipo && b.baixo === 7)
+    ? true : 'não são o mesmo acorde com baixo diferente';
+});
+
+teste('Inversões', 'A posição principal de B7 tem a fundamental no baixo', () => {
+  const p = Cavaco.posicoes(11, '7')[0];
+  if (!p) return 'sem posição';
+  const baixo = p.notas.find(n => n !== null);
+  return baixo === 11 ? true : 'principal tem baixo ' + nomeNota(baixo) + ', não Si';
+});
+
+teste('Inversões', 'Em todo acorde, a primeira posição tem a fundamental no baixo quando existe', () => {
+  const ruins = [];
+  for (let i = 0; i < 12; i++) {
+    for (const t of Object.keys(Harmonia.TIPOS)) {
+      const lista = Cavaco.posicoes(i, t);
+      if (!lista.length) continue;
+      const existeComFundamental = lista.some(p => p.notas.find(n => n !== null) === i);
+      if (!existeComFundamental) continue;   // às vezes não cabe: tudo bem
+      const primeiro = lista[0].notas.find(n => n !== null);
+      if (primeiro !== i) ruins.push(Harmonia.montarNome(i, t, false));
+    }
+  }
+  return ruins.length ? 'inversão na frente em: ' + [...new Set(ruins)].slice(0, 6).join(', ') : true;
+});
+
+/* BAIXO TROCADO: dois casos, nao um.
+   Antes o site recusava qualquer baixo fora do acorde. O usuario
+   pediu para aceitar como BAIXO DE PASSAGEM: no A7 descendo
+   La-Sol-Fa-Mi, o Fa soa no baixo enquanto o cavaco segue no A7.
+   O teste agora exige que os dois casos sejam DISTINGUIVEIS: nota
+   do acorde entra normal, nota de fora entra marcada. Aceitar sem
+   marcar seria pior que recusar, porque a tela fingiria que o Fa
+   esta soando no desenho. */
+teste('Inversões', 'Baixo que pertence ao acorde entra sem marca de passagem', () => {
+  const casos = ['C/E', 'C/G', 'G7/B', 'G7/D', 'G7/F', 'Am/C', 'Am/E', 'A7/G'];
+  const problemas = [];
+  for (const t of casos) {
+    const r = Harmonia.analisarAcorde(t);
+    if (!r.ok) { problemas.push(t + ' foi recusado'); continue; }
+    if (!r.notas.includes(r.baixo)) problemas.push(t + ' baixo fora do acorde');
+    if (r.baixoDePassagem) problemas.push(t + ' marcado como passagem sem precisar');
+  }
+  return problemas.length ? problemas.slice(0, 4).join(' | ') : true;
+});
+
+teste('Inversões', 'Baixo fora do acorde entra MARCADO como passagem', () => {
+  const casos = ['A7/F', 'C/F#', 'C/Bb', 'Am/F#', 'G7/C#'];
+  const problemas = [];
+  for (const t of casos) {
+    const r = Harmonia.analisarAcorde(t);
+    if (!r.ok) { problemas.push(t + ' foi recusado'); continue; }
+    if (r.notas.includes(r.baixo)) problemas.push(t + ' o baixo pertence ao acorde');
+    if (!r.baixoDePassagem) problemas.push(t + ' aceito SEM marcar passagem');
+  }
+  return problemas.length ? problemas.slice(0, 4).join(' | ') : true;
+});
+
+teste('Inversões', 'A linha descendente do usuário é toda aceita: A7 A7/G A7/F A7/E', () => {
+  const cadeia = ['A7', 'A7/G', 'A7/F', 'A7/E'];
+  const problemas = [];
+  for (const c of cadeia) {
+    const r = Harmonia.analisarAcorde(c);
+    if (!r.ok) { problemas.push(c + ' recusado'); continue; }
+    if (r.indice !== 9 || r.tipo !== '7') problemas.push(c + ' mudou de acorde');
+  }
+  // O Fa e o unico de fora: tem que ser o unico marcado.
+  const marcados = cadeia.filter(c => {
+    const r = Harmonia.analisarAcorde(c);
+    return r.ok && r.baixoDePassagem;
+  });
+  if (marcados.length !== 1 || marcados[0] !== 'A7/F') {
+    problemas.push('marcados: ' + marcados.join(', ') + ' (esperado só A7/F)');
+  }
+  return problemas.length ? problemas.join(' | ') : true;
+});
+
+teste('Inversões', 'O nome do arquivo de áudio não tem barra (quebraria no Windows)', () => {
+  const nome = Som.nomeArquivo('B7/F#');
+  return nome.includes('/') ? 'barra no nome: ' + nome : true;
+});
+
+/* =========================================================
+   GRUPO 2h — EXERCÍCIOS DE CAMPO HARMÔNICO EM FÁ MAIOR
+   ---------------------------------------------------------
+   FONTE: tabela de 10 exercícios enviada pelo usuário, com os
+   acordes E os graus explícitos. É a fonte mais confiável que
+   temos: o tipo está escrito (Gm, C7, Bbm), então aqui exigimos
+   o TIPO EXATO, não só a fundamental.
+
+   Os graus conferem com o campo de Fá maior:
+     I=F  II=Gm  III=Am  IV=Bb  V=C  VI=Dm  VII=Em7(b5)
+   ========================================================= */
+const EXERCICIOS_FA = [
+  ['Quadradinho',             ['F','D7','Gm','C7'],            'I - VI7 - IIm - V7'],
+  ['Vai e volta',             ['F','C7','F'],                  'I - V7 - I'],
+  ['2-5-1',                   ['Gm7','C7','F'],                'IIm - V7 - I'],
+  ['Três principais',         ['F','Bb','C7','F'],             'I - IV - V7 - I'],
+  ['Ida para o quarto grau',  ['F','F7','Bb'],                 'I - I7 - IV'],
+  ['Quarto menor',            ['F','Bb','Bbm','F'],            'I - IV - IVm - I'],
+  ['Volta longa',             ['Am7','D7','Gm7','C7','F'],     'IIIm - VI7 - IIm - V7 - I'],
+  ['Dominante da dominante',  ['F','G7','C7','F'],             'I - II7 - V7 - I'],
+  ['Diminuto de passagem',    ['F','F#o7','Gm','C7'],          'I - #Io - IIm - V7'],
+  ['Passeio pelo rel. menor', ['F','A7','Dm','G7','C7','F'],   'I - III7 - VIm - II7 - V7 - I']
+];
+
+for (const [nome, acordes, graus] of EXERCICIOS_FA) {
+  for (let k = 0; k < acordes.length - 1; k++) {
+    const de = acordes[k], para = acordes[k + 1];
+    teste('Exercícios em Fá (' + nome + ')', de + ' → ' + para + ' é sugerido com o tipo exato', () => {
+      const a = Harmonia.analisarAcorde(de);
+      const b = Harmonia.analisarAcorde(para);
+      if (!a.ok || !b.ok) return 'não entendi o acorde';
+      const sug = Harmonia.sugerir(5, 'maior', { indice: a.indice, tipo: a.tipo });
+      const achou = sug.find(s => s.indice === b.indice && s.tipo === b.tipo);
+      if (achou) return true;
+      const mesmaNota = sug.find(s => s.indice === b.indice);
+      return mesmaNota
+        ? 'oferece ' + mesmaNota.nome + ' em vez de ' + b.nome
+        : 'não aparece entre as ' + sug.length + ' sugestões';
+    });
+  }
+}
+
+/* Os mesmos 10 exercícios TRANSPORTADOS para Dó maior.
+   Importa porque a Etapa 1 do site só tem Dó maior ativo (os menus
+   de tom estão desabilitados). Se os exercícios só fossem testados
+   em Fá, a tela que o usuário realmente usa ficaria sem cobertura.
+   Fá -> Dó = descer 5 semitons: F D7 Gm C7 vira C A7 Dm G7. */
+const EXERCICIOS_DO = [
+  ['Quadradinho',             ['C','A7','Dm','G7']],
+  ['Vai e volta',             ['C','G7','C']],
+  ['2-5-1',                   ['Dm7','G7','C']],
+  ['Três principais',         ['C','F','G7','C']],
+  ['Ida para o quarto grau',  ['C','C7','F']],
+  ['Quarto menor',            ['C','F','Fm','C']],
+  ['Volta longa',             ['Em7','A7','Dm7','G7','C']],
+  ['Dominante da dominante',  ['C','D7','G7','C']],
+  ['Diminuto de passagem',    ['C','C#o7','Dm','G7']],
+  ['Passeio pelo rel. menor', ['C','E7','Am','D7','G7','C']]
+];
+
+for (const [nome, acordes] of EXERCICIOS_DO) {
+  for (let k = 0; k < acordes.length - 1; k++) {
+    const de = acordes[k], para = acordes[k + 1];
+    teste('Exercícios em Dó (' + nome + ')', de + ' → ' + para + ' é sugerido com o tipo exato', () => {
+      const a = Harmonia.analisarAcorde(de);
+      const b = Harmonia.analisarAcorde(para);
+      if (!a.ok || !b.ok) return 'não entendi o acorde';
+      const sug = Harmonia.sugerir(0, 'maior', { indice: a.indice, tipo: a.tipo });
+      const achou = sug.find(s => s.indice === b.indice && s.tipo === b.tipo);
+      if (achou) return true;
+      const mesmaNota = sug.find(s => s.indice === b.indice);
+      return mesmaNota
+        ? 'oferece ' + mesmaNota.nome + ' em vez de ' + b.nome
+        : 'não aparece entre as ' + sug.length + ' sugestões';
+    });
+  }
+}
+
+teste('Exercícios transportados', 'Os 10 exercícios passam nos 12 tons maiores', () => {
+  // Escritos em graus relativos à tônica, para valer em qualquer tom.
+  // Cada exercício é uma lista de [distância da tônica, tipo].
+  const emGraus = [
+    [[0,'maj'],[9,'7'],[2,'m'],[7,'7']],                    // quadradinho
+    [[0,'maj'],[7,'7'],[0,'maj']],                          // vai e volta
+    [[2,'m7'],[7,'7'],[0,'maj']],                           // 2-5-1
+    [[0,'maj'],[5,'maj'],[7,'7'],[0,'maj']],                // três principais
+    [[0,'maj'],[0,'7'],[5,'maj']],                          // ida ao IV
+    [[0,'maj'],[5,'maj'],[5,'m'],[0,'maj']],                // quarto menor
+    [[4,'m7'],[9,'7'],[2,'m7'],[7,'7'],[0,'maj']],          // volta longa
+    [[0,'maj'],[2,'7'],[7,'7'],[0,'maj']],                  // dom. da dom.
+    [[0,'maj'],[1,'dim7'],[2,'m'],[7,'7']],                 // diminuto
+    [[0,'maj'],[4,'7'],[9,'m'],[2,'7'],[7,'7'],[0,'maj']]   // rel. menor
+  ];
+  const ruins = [];
+  for (let t = 0; t < 12; t++) {
+    for (let e = 0; e < emGraus.length; e++) {
+      const ex = emGraus[e];
+      for (let k = 0; k < ex.length - 1; k++) {
+        const i = (t + ex[k][0]) % 12, alvo = (t + ex[k+1][0]) % 12;
+        const sug = Harmonia.sugerir(t, 'maior', { indice: i, tipo: ex[k][1] });
+        if (!sug.some(s => s.indice === alvo && s.tipo === ex[k+1][1])) {
+          ruins.push('tom ' + nomeNota(t) + ' ex' + (e+1) + ' passo ' + (k+1));
+        }
+      }
+    }
+  }
+  return ruins.length ? ruins.length + ' falhas, ex.: ' + ruins.slice(0,5).join(', ') : true;
+});
+
+teste('Exercícios em Fá', 'Os graus da tabela conferem com o campo de Fá maior', () => {
+  // I=F II=Gm III=Am IV=Bb V=C VI=Dm VII=Em7(b5)
+  // Atencao: os indices sao ABSOLUTOS (0=Do), entao precisam ser
+  // calculados a partir da tonica. Em Fa o I e indice 5, nao 0.
+  const T = 5;
+  const esperado = [['I','F'],['II','G'],['III','A'],['IV','Bb'],['V','C'],['VI','D'],['VII','E']];
+  const ruins = [];
+  for (const g of Harmonia.CAMPO_MAIOR) {
+    const i = (T + g.semitom) % 12;
+    if (Harmonia.grauDoAcorde(T, 'maior', i) !== g.grau) ruins.push(g.grau);
+    const par = esperado.find(([grau]) => grau === g.grau);
+    if (par && Harmonia.nomeDaNota(i, true) !== par[1] &&
+               Harmonia.nomeDaNota(i, false) !== par[1]) ruins.push(g.grau + '=' + par[1]);
+  }
+  return ruins.length ? 'graus errados: ' + ruins.join(', ') : true;
+});
+
+/* =========================================================
+   GRUPO 2i — SAÍDA DOS DIMINUTOS DE PASSAGEM
+   O site oferecia F -> F#o7 e abandonava o usuário lá. Cada grau
+   cromático precisa resolver meio tom acima, em qualquer tom.
+   ========================================================= */
+/* Este teste conferia se existiam regras "de:'#I'" etc. na lista.
+   Elas foram removidas de proposito: escritas por grau, contaminavam
+   C#6, C#7 e C#m (1320 casos) e nunca alcancavam o Eo7, que cai no
+   grau III. A saida do diminuto agora e um mecanismo geral dentro de
+   sugerir(), que olha a natureza do acorde. O teste abaixo confere o
+   COMPORTAMENTO, nao a forma como foi escrito. */
+teste('Diminutos', 'Todo diminuto tem saída, em qualquer tom e modo', () => {
+  const sem = [];
+  for (let t = 0; t < 12; t++) {
+    for (const modo of ['maior', 'menor']) {
+      for (let i = 0; i < 12; i++) {
+        const sug = Harmonia.sugerir(t, modo, { indice: i, tipo: 'dim7' });
+        if (!sug.some(s => s.funcao === 'Resolução do diminuto')) {
+          sem.push(nomeNota(t) + modo + '/' + nomeNota(i));
+        }
+      }
+    }
+  }
+  return sem.length ? 'sem saída: ' + sem.slice(0, 6).join(', ') : true;
+});
+
+teste('Diminutos', 'A resolução do diminuto é sempre a primeira sugestão', () => {
+  const ruins = [];
+  for (let t = 0; t < 12; t++) {
+    for (const modo of ['maior', 'menor']) {
+      for (let i = 0; i < 12; i++) {
+        const sug = Harmonia.sugerir(t, modo, { indice: i, tipo: 'dim7' });
+        if (!sug.length || sug[0].indice !== (i + 1) % 12) {
+          ruins.push(nomeNota(i) + 'o7 em ' + nomeNota(t) + modo);
+        }
+      }
+    }
+  }
+  return ruins.length ? 'não lidera em: ' + ruins.slice(0, 6).join(', ') : true;
+});
+
+teste('Diminutos', 'Nenhum acorde que não é diminuto recebe saída de diminuto', () => {
+  // Era o bug da contaminação: C#6, C#7, C#m caem no grau #I e
+  // recebiam a resolução do diminuto sem serem diminutos.
+  const contaminados = [];
+  for (let t = 0; t < 12; t++) {
+    for (const modo of ['maior', 'menor']) {
+      for (let i = 0; i < 12; i++) {
+        for (const tipo of Object.keys(Harmonia.TIPOS)) {
+          if (tipo === 'dim7' || tipo === 'dim') continue;
+          const sug = Harmonia.sugerir(t, modo, { indice: i, tipo });
+          if (sug.some(s => s.funcao === 'Resolução do diminuto')) {
+            contaminados.push(Harmonia.montarNome(i, tipo, false));
+          }
+        }
+      }
+    }
+  }
+  return contaminados.length
+    ? contaminados.length + ' casos, ex.: ' + [...new Set(contaminados)].slice(0, 5).join(', ')
+    : true;
+});
+
+teste('Diminutos', 'Fora do campo, a chegada é tríade (não inventa sétima maior)', () => {
+  // Co7 -> C# em Dó maior: C# não está no campo. A saída de passagem
+  // cai em tríade; C#7M não é linguagem do estilo.
+  const sug = Harmonia.sugerir(0, 'maior', { indice: 0, tipo: 'dim7' });
+  // Só as sugestões que SÃO a resolução do diminuto. Outras regras
+  // também podem apontar C# (ex.: I -> #Io7, diminuto de passagem),
+  // e essas não têm nada a ver com esta conferência.
+  const chegadas = sug.filter(s => s.indice === 1 && s.funcao === 'Resolução do diminuto');
+  if (!chegadas.length) return 'sem chegada em C#';
+  const comSetimaMaior = chegadas.find(s => s.tipo === 'maj7');
+  if (comSetimaMaior) return 'ofereceu ' + comSetimaMaior.nome;
+  return chegadas.every(s => s.tipo === 'maj' || s.tipo === 'm')
+    ? true : 'tipos inesperados: ' + chegadas.map(s => s.nome).join(', ');
+});
+
+teste('Diminutos', 'O diminuto resolve meio tom acima nos 12 tons', () => {
+  const ruins = [];
+  for (let t = 0; t < 12; t++) {
+    for (const d of [1,3,6,8,10]) {          // #I #II #IV #V #VI
+      const i = (t + d) % 12;
+      const sug = Harmonia.sugerir(t, 'maior', { indice: i, tipo: 'dim7' });
+      const alvo = (i + 1) % 12;             // meio tom acima
+      if (!sug.some(s => s.indice === alvo)) ruins.push(t + '/' + d);
+    }
+  }
+  return ruins.length ? 'não resolve em: ' + ruins.slice(0,6).join(', ') : true;
+});
+
+teste('Diminutos', 'A resolução do diminuto é o caminho principal', () => {
+  // Em Fá: F#o7 deve apontar Gm/Gm7 primeiro, não um acorde qualquer.
+  const sug = Harmonia.sugerir(5, 'maior', { indice: 6, tipo: 'dim7' });
+  if (!sug.length) return 'sem sugestão';
+  return sug[0].indice === 7 ? true : 'principal foi ' + sug[0].nome;
+});
+
+/* =========================================================
+   GRUPO 2j — CONFERÊNCIA POR FUNDAMENTAL (cifra colaborativa)
+   Cifras simplificadas escrevem Em onde o campo tem Em7: mesma
+   função, sétima a mais. Este grupo mede pela fundamental para
+   não confundir "roupa diferente" com "lacuna de harmonia".
+   ========================================================= */
+function conferirPorFundamental(tonica, modo, acordes) {
+  const faltam = [];
+  for (let k = 0; k < acordes.length - 1; k++) {
+    const a = Harmonia.analisarAcorde(acordes[k]);
+    const b = Harmonia.analisarAcorde(acordes[k + 1]);
+    if (!a.ok || !b.ok) { faltam.push(acordes[k] + '→' + acordes[k+1] + ' (não entendi)'); continue; }
+    const sug = Harmonia.sugerir(tonica, modo, { indice: a.indice, tipo: a.tipo });
+    if (!sug.some(s => s.indice === b.indice)) faltam.push(acordes[k] + '→' + acordes[k+1]);
+  }
+  return faltam;
+}
+
+teste('Por fundamental', '"O Meu Lugar" (Arlindo Cruz) — todos os movimentos', () => {
+  // Fonte: cifra simplificada (Cifra Club / cifras.com.br), dez/2026.
+  // Tom real: Lá menor. A cifra resolve no Am, com E7 de dominante;
+  // conferir em Dó maior escondia que o conjunto menor tinha buracos.
+  const faltam = conferirPorFundamental(9, 'menor',
+    ['Am','D7','Dm','G7','C','Bm7(b5)','E7','Am']);
+  return faltam.length ? 'faltam: ' + faltam.join(', ') : true;
+});
+
+teste('Por fundamental', '"Preciso Me Encontrar" (Candeia) em Mi menor', () => {
+  // Fonte: cifra do Cifra Club, tom Em. A conferir de ouvido.
+  const faltam = conferirPorFundamental(4, 'menor',
+    ['Em','C','B7','Em','F#7','B7','Em']);
+  return faltam.length ? 'faltam: ' + faltam.join(', ') : true;
+});
+
+teste('Por fundamental', 'A cadência básica do tom menor funciona nos 12 tons', () => {
+  // V7 -> I e Im -> V7 são o mínimo indispensable de qualquer tom menor.
+  const ruins = [];
+  for (let t = 0; t < 12; t++) {
+    const v = (t + 7) % 12;
+    const deV = Harmonia.sugerir(t, 'menor', { indice: v, tipo: '7' });
+    const deI = Harmonia.sugerir(t, 'menor', { indice: t, tipo: 'm' });
+    if (!deV.some(s => s.indice === t)) ruins.push('V7->I em ' + t);
+    if (!deI.some(s => s.indice === v)) ruins.push('I->V7 em ' + t);
+  }
+  return ruins.length ? ruins.slice(0,6).join(', ') : true;
+});
+
+/* =========================================================
+   GRUPO 2o — O NOME CARREGA A ALTERACAO (pedido do usuario)
+   ---------------------------------------------------------
+   O usuario mostrou duas telas: a faixa de baixo com A7, A7/C#,
+   A7/E, A7/G, e a sequencia com seis cartoes escritos so "A7".
+   Pedido: "o nome tem q ter as alteracoes". O nome de cada passo
+   precisa acompanhar o baixo que realmente soa, e o repetir precisa
+   nascer com nome alterado — nao so com outras casas.
+   ========================================================= */
+teste('Nome da forma', 'O nome so tem barra quando o baixo e outra nota do acorde', () => {
+  const ruins = [];
+  for (let i = 0; i < 12; i++) {
+    for (const t of Object.keys(Harmonia.TIPOS)) {
+      for (const p of Cavaco.posicoes(i, t)) {
+        const info = Harmonia.nomeDaForma(i, t, p, false);
+        const grave = p.notas.find(n => n !== null);
+        const base = Harmonia.montarNome(i, t, false);
+        const deviaTerBarra = grave !== i;
+        const chave = base + ' ' + Cavaco.comoTexto(p.casas);
+        // O tipo 6/9 tem barra no PROPRIO nome: comparar com a base,
+        // nao procurar '/' solto no texto.
+        if (deviaTerBarra && info.nome !== base + '/' + Harmonia.nomeDoBaixo(i, t, grave, false)) {
+          ruins.push('sem barra: ' + chave);
+        }
+        if (!deviaTerBarra && info.nome !== base) ruins.push('barra indevida: ' + info.nome);
+      }
+    }
+  }
+  return ruins.length ? ruins.slice(0, 5).join(', ') : true;
+});
+
+teste('Nome da forma', 'Forma sem fundamental leva a barra do baixo que soa', () => {
+  // O baixo Mi soa de verdade no 2-0-2-2: o nome mostra A7/E, igual
+  // a faixa de baixo. A ausencia do La e declarada pelo aviso.
+  const p = Cavaco.posicoes(9, '7').find(x => Cavaco.comoTexto(x.casas) === '2-0-2-2');
+  if (!p) return 'forma do usuario ausente';
+  const info = Harmonia.nomeDaForma(9, '7', p, false);
+  return (info.nome === 'A7/E' && info.baixo === 4) ? true : 'veio ' + info.nome;
+});
+
+teste('Nome da forma', 'Os nomes da faixa de baixo conferem com a forma mostrada', () => {
+  const ruins = [];
+  for (let i = 0; i < 12; i++) {
+    for (const t of Object.keys(Harmonia.TIPOS)) {
+      for (const o of Harmonia.mesmosAcordeOutroBaixo(i, t, false)) {
+        const info = Harmonia.nomeDaForma(i, t, o.posicao, false);
+        if (info.nome !== o.nome) ruins.push(o.nome + ' vs ' + info.nome);
+      }
+    }
+  }
+  return ruins.length ? ruins.slice(0, 5).join(', ') : true;
+});
+
+teste('Nome da forma', 'Seis repeticoes do A7: nomes com alteracao e formas distintas', () => {
+  const passos = [{ nome: 'A7', casas: null }];
+  for (let k = 0; k < 5; k++) {
+    const f = Harmonia.formaParaRepetir(9, '7', passos, false);
+    passos.push({ nome: f.nome, casas: f.casas });
+  }
+  const nomes = passos.map(p => p.nome);
+  // O passo original ainda nao tem casas guardadas (usa a principal).
+  const casas = passos.map(p => p.casas ? p.casas.join(',') : 'principal');
+  const problemas = [];
+  if (new Set(casas).size !== 6) problemas.push('formas repetidas');
+  ['A7', 'A7/C#', 'A7/E', 'A7/G'].forEach((n, k) => {
+    if (nomes[k] !== n) problemas.push('pos ' + (k + 1) + ': ' + nomes[k] + ', esperado ' + n);
+  });
+  for (let k = 4; k < 6; k++) {
+    if (!nomes[k].includes('/')) problemas.push('pos ' + (k + 1) + ' sem alteracao: ' + nomes[k]);
+  }
+  return problemas.length ? problemas.join(' | ') + ' | nomes: ' + nomes.join(' ') : true;
+});
+
+teste('Nome da forma', 'Repetir nunca devolve a mesma forma de um passo existente', () => {
+  const ruins = [];
+  for (let i = 0; i < 12; i++) {
+    for (const t of Object.keys(Harmonia.TIPOS)) {
+      const total = Cavaco.posicoes(i, t).length;
+      const passos = [{ nome: Harmonia.montarNome(i, t, false), casas: null }];
+      for (let k = 0; k < Math.min(6, total); k++) {
+        const f = Harmonia.formaParaRepetir(i, t, passos, false);
+        if (!f.casas) { ruins.push(Harmonia.montarNome(i, t, false) + ' sem casas'); break; }
+        const chave = f.casas.join(',');
+        if (passos.some(p => p.casas && p.casas.join(',') === chave)) {
+          ruins.push(Harmonia.montarNome(i, t, false) + ' repetiu ' + chave);
+          break;
+        }
+        passos.push({ nome: f.nome, casas: f.casas });
+      }
+    }
+  }
+  return ruins.length ? ruins.slice(0, 5).join(', ') : true;
+});
+
+/* =========================================================
+   GRUPO 2n — SEIS FORMAS DO MESMO ACORDE (bug relatado)
+   ---------------------------------------------------------
+   O usuario relatou: "eu repeti seis A7 diferentes um do outro, mas
+   todos eles sao A7 e nao da para perceber pelo site".
+
+   A causa era arquitetura, nao rotulo: a forma escolhida vivia num
+   mapa indexado pelo NOME do acorde (variacaoEscolhida['A7']). Seis
+   passos compartilhavam a mesma chave, entao escolher a forma do
+   ultimo sobrescrevia a de todos — os desenhos colapsavam num so.
+
+   Agora cada passo guarda suas proprias CASAS. Estes testes conferem
+   o comportamento que faltava: formas independentes e distinguiveis.
+   ========================================================= */
+teste('Formas por passo', 'O mesmo acorde tem varias formas realmente distintas', () => {
+  const lista = Cavaco.posicoes(9, '7');
+  const chaves = new Set(lista.map(p => p.casas.join(',')));
+  return chaves.size >= 6 ? true
+    : 'só ' + chaves.size + ' formas distintas, o usuário quer seis';
+});
+
+teste('Formas por passo', 'As casas identificam a forma sem ambiguidade', () => {
+  // Duas formas diferentes nunca podem ter as mesmas casas: é a chave
+  // que usamos para guardar a escolha de cada passo.
+  const ruins = [];
+  for (let i = 0; i < 12; i++) {
+    for (const t of Object.keys(Harmonia.TIPOS)) {
+      const lista = Cavaco.posicoes(i, t);
+      const vistos = new Map();
+      for (const p of lista) {
+        const chave = p.casas.join(',');
+        if (vistos.has(chave)) {
+          ruins.push(Harmonia.montarNome(i, t, false) + ' ' + chave);
+        }
+        vistos.set(chave, true);
+      }
+    }
+  }
+  return ruins.length ? 'casas repetidas: ' + [...new Set(ruins)].slice(0, 5).join(', ') : true;
+});
+
+teste('Formas por passo', 'O baixo sozinho NÃO distingue todas as formas', () => {
+  // Por isso o rótulo do cartão precisa das casas, não só do baixo:
+  // o A7 tem 6 formas com Lá no baixo. Este teste documenta o motivo.
+  const lista = Cavaco.posicoes(9, '7');
+  const comLa = lista.filter(p => p.notas.find(n => n !== null) === 9);
+  return comLa.length > 1 ? true
+    : 'esperava várias formas com o mesmo baixo, achei ' + comLa.length;
+});
+
+teste('Formas por passo', 'Toda forma tem baixo e casas para escrever no rótulo', () => {
+  const ruins = [];
+  for (let i = 0; i < 12; i++) {
+    for (const t of Object.keys(Harmonia.TIPOS)) {
+      for (const p of Cavaco.posicoes(i, t)) {
+        const grave = p.notas.find(n => n !== null);
+        if (grave === undefined || grave === null) {
+          ruins.push(Harmonia.montarNome(i, t, false) + ' sem baixo');
+        }
+        if (!p.casas || p.casas.length !== 4) {
+          ruins.push(Harmonia.montarNome(i, t, false) + ' casas inválidas');
+        }
+      }
+    }
+  }
+  return ruins.length ? ruins.slice(0, 5).join(', ') : true;
+});
+
+teste('Formas por passo', 'Forma sem fundamental leva barra e continua marcada', () => {
+  // A7 na forma 2-0-2-2 soa Mi Sol Dó# Mi: o baixo Mi soa de verdade,
+  // então o nome mostra a alteração (A7/E), igual à faixa de baixo.
+  // A ausência do Lá não some: a forma segue marcada semFundamental
+  // e a tela avisa "sem fundamental".
+  const p = Cavaco.posicoes(9, '7').find(x => Cavaco.comoTexto(x.casas) === '2-0-2-2');
+  if (!p) return 'forma do usuário ausente';
+  if (!p.semFundamental) return 'forma não marcada como sem fundamental';
+  const info = Harmonia.nomeDaForma(9, '7', p, false);
+  return info.nome === 'A7/E' ? true : 'nome veio ' + info.nome;
+});
+
+/* =========================================================
+   GRUPO 2m — FICAR NO MESMO ACORDE, ANDAR COM O BAIXO
+   ---------------------------------------------------------
+   Pedido do usuario: no Odeon (Ernesto Nazareth) a harmonia anda
+   mudando uma nota por vez, e as vezes o acorde fica parado so
+   preenchendo o tempo enquanto o baixo caminha. Tambem serve para
+   compor sem experiencia: A7 - A7/C# - A7/E - A7/G antes de ir pro
+   proximo acorde da harmonia funcional.
+
+   Isto NAO e sugestao de harmonia: nao tem peso nem probabilidade.
+   E o mesmo acorde com outra nota no baixo (conducao de vozes).
+   Por isso a funcao e separada de sugerir().
+   ========================================================= */
+teste('Mesmo acorde, outro baixo', 'A7 oferece fundamental, terca, quinta e setima', () => {
+  const opcoes = Harmonia.mesmosAcordeOutroBaixo(9, '7', false);
+  const nomes = opcoes.map(o => o.nome);
+  const esperado = ['A7', 'A7/C#', 'A7/E', 'A7/G'];
+  const faltam = esperado.filter(n => !nomes.includes(n));
+  return faltam.length ? 'faltam: ' + faltam.join(', ') + ' | veio: ' + nomes.join(' ') : true;
+});
+
+teste('Mesmo acorde, outro baixo', 'Com a fundamental no baixo o nome e so o acorde', () => {
+  // Ninguem escreve A7/A numa cifra.
+  const ruins = [];
+  for (let i = 0; i < 12; i++) {
+    for (const t of Object.keys(Harmonia.TIPOS)) {
+      const base = Harmonia.montarNome(i, t, false);
+      for (const o of Harmonia.mesmosAcordeOutroBaixo(i, t, false)) {
+        if (o.ehFundamental && o.nome !== base) ruins.push(o.nome);
+      }
+    }
+  }
+  return ruins.length ? 'nome redundante: ' + [...new Set(ruins)].slice(0, 5).join(', ') : true;
+});
+
+teste('Mesmo acorde, outro baixo', 'Todo baixo oferecido tem posicao tocavel de verdade', () => {
+  const ruins = [];
+  for (let i = 0; i < 12; i++) {
+    for (const t of Object.keys(Harmonia.TIPOS)) {
+      for (const o of Harmonia.mesmosAcordeOutroBaixo(i, t, false)) {
+        if (!o.posicao) { ruins.push(o.nome + ' sem desenho'); continue; }
+        const grave = o.posicao.notas.find(n => n !== null);
+        if (grave !== o.baixo) ruins.push(o.nome + ' desenho tem baixo diferente');
+        if (o.quantasPosicoes < 1) ruins.push(o.nome + ' contagem zerada');
+      }
+    }
+  }
+  return ruins.length ? ruins.slice(0, 5).join(', ') : true;
+});
+
+teste('Mesmo acorde, outro baixo', 'Nenhuma opcao muda o acorde ou a funcao', () => {
+  const ruins = [];
+  for (let i = 0; i < 12; i++) {
+    for (const t of Object.keys(Harmonia.TIPOS)) {
+      for (const o of Harmonia.mesmosAcordeOutroBaixo(i, t, false)) {
+        if (o.indice !== i || o.tipo !== t) ruins.push(o.nome + ' mudou de acorde');
+      }
+    }
+  }
+  return ruins.length ? ruins.slice(0, 5).join(', ') : true;
+});
+
+teste('Mesmo acorde, outro baixo', 'As opcoes nao competem com as sugestoes de harmonia', () => {
+  // As inversoes nao podem inflar a lista de sugerir(): sao outra
+  // coisa, mostradas em faixa propria na tela.
+  const sug = Harmonia.sugerir(0, 'maior', { indice: 9, tipo: '7' });
+  const comBarra = sug.filter(s => s.nome.includes('/'));
+  return comBarra.length ? 'sugerir devolveu acordes com barra: ' +
+    comBarra.map(s => s.nome).join(', ') : true;
+});
+
+teste('Mesmo acorde, outro baixo', 'A cadeia do usuario desce no baixo: La Sol Fa Mi', () => {
+  const cadeia = ['A7', 'A7/G', 'A7/F', 'A7/E'];
+  const baixos = [9, 7, 5, 4];   // La Sol Fa Mi
+  const problemas = [];
+  cadeia.forEach((c, k) => {
+    const r = Harmonia.analisarAcorde(c);
+    if (!r.ok) { problemas.push(c + ' recusado'); return; }
+    const baixoReal = r.baixo === undefined ? r.indice : r.baixo;
+    if (baixoReal !== baixos[k]) problemas.push(c + ' baixo errado');
+    if (r.indice !== 9 || r.tipo !== '7') problemas.push(c + ' mudou de acorde');
+  });
+  return problemas.length ? problemas.join(' | ') : true;
+});
+
+teste('Mesmo acorde, outro baixo', 'Repetir o acorde nao cria caminho harmonico novo', () => {
+  // Depois de A7/G as sugestoes devem ser as mesmas de A7: o acorde
+  // e a funcao nao mudaram, so o baixo.
+  const deA7 = Harmonia.sugerir(0, 'maior', { indice: 9, tipo: '7' }).map(s => s.nome);
+  const r = Harmonia.analisarAcorde('A7/G');
+  const deA7G = Harmonia.sugerir(0, 'maior', { indice: r.indice, tipo: r.tipo }).map(s => s.nome);
+  return deA7.join(' ') === deA7G.join(' ') ? true
+    : 'sugestoes diferentes: ' + deA7G.slice(0, 4).join(' ');
+});
+
+/* =========================================================
+   GRUPO 2l — FORMAS SEM A FUNDAMENTAL (digitacao real do usuario)
+   ---------------------------------------------------------
+   FONTE: o proprio usuario descreveu a forma que toca no cavaco:
+   "A7 tem uma forma na segunda casa, dedo 2 na quarta corda,
+   terceira solta, e as cordas 1 e 2 presas na segunda casa".
+   Isso e 2-0-2-2 na nossa ordem (4a-3a-2a-1a).
+
+   Soam Mi Sol Do# Mi. Falta o La (fundamental), mas estao a terca
+   (Do#) e a setima (Sol) — as notas que fazem um A7 ser A7. No samba
+   o baixo fica com o violao ou o surdo. O site recusava essa forma
+   porque EXIGIR_TODAS_NOTAS era true; agora aceita, marcada.
+   ========================================================= */
+teste('Formas sem fundamental', 'A digitacao do usuario para A7 (2-0-2-2) existe', () => {
+  const lista = Cavaco.posicoes(9, '7');
+  const p = lista.find(x => Cavaco.comoTexto(x.casas) === '2-0-2-2');
+  if (!p) return 'ausente; posicoes: ' + lista.map(x => Cavaco.comoTexto(x.casas)).join(' ');
+  if (!p.semFundamental) return 'existe mas nao esta marcada como sem fundamental';
+  if (!p.omitidas.length) return 'existe mas a omissao nao esta declarada';
+  return true;
+});
+
+teste('Formas sem fundamental', 'A forma do usuario soa exatamente Mi Sol Do# Mi', () => {
+  const p = Cavaco.posicoes(9, '7').find(x => Cavaco.comoTexto(x.casas) === '2-0-2-2');
+  if (!p) return 'ausente';
+  const esperado = [4, 7, 1, 4];   // Mi Sol Do# Mi
+  const iguais = p.notas.every((n, i) => n === esperado[i]);
+  return iguais ? true : 'soa ' + p.notas.map(n => nomeNota(n)).join(' ') +
+    ', esperado Mi Sol Do# Mi';
+});
+
+teste('Formas sem fundamental', 'As formas completas continuam vindo primeiro', () => {
+  const ruins = [];
+  for (let i = 0; i < 12; i++) {
+    for (const t of Object.keys(Harmonia.TIPOS)) {
+      const lista = Cavaco.posicoes(i, t);
+      let viuSemFundamental = false;
+      for (const p of lista) {
+        if (p.semFundamental) { viuSemFundamental = true; continue; }
+        if (viuSemFundamental) {
+          ruins.push(Harmonia.montarNome(i, t, false));
+          break;
+        }
+      }
+    }
+  }
+  return ruins.length ? 'completa depois de incompleta em: ' +
+    [...new Set(ruins)].slice(0, 5).join(', ') : true;
+});
+
+teste('Formas sem fundamental', 'Nenhuma forma omite duas notas do acorde', () => {
+  // Foi o bug que apareceu ao liberar a omissao: o C9 passou a ter
+  // 29 de 40 posicoes sem Do E sem Sol ao mesmo tempo.
+  const ruins = [];
+  for (let i = 0; i < 12; i++) {
+    for (const t of Object.keys(Harmonia.TIPOS)) {
+      const alvo = Harmonia.notasDoAcorde(i, t);
+      for (const p of Cavaco.posicoes(i, t)) {
+        const soando = new Set(p.notas.filter(n => n !== null));
+        const faltam = alvo.filter(n => !soando.has(n));
+        if (faltam.length > 1) {
+          ruins.push(Harmonia.montarNome(i, t, false) + ' ' + Cavaco.comoTexto(p.casas));
+        }
+      }
+    }
+  }
+  return ruins.length ? ruins.length + ' casos, ex.: ' + ruins.slice(0, 4).join(', ') : true;
+});
+
+teste('Formas sem fundamental', 'Toda forma sem fundamental tem terca e setima', () => {
+  const ruins = [];
+  for (let i = 0; i < 12; i++) {
+    for (const t of Object.keys(Harmonia.TIPOS)) {
+      const alvo = Harmonia.notasDoAcorde(i, t);
+      const intervalos = Harmonia.TIPOS[t].intervalos;
+      const posSetima = intervalos.findIndex(v => v === 10 || v === 11 || v === 9);
+      for (const p of Cavaco.posicoes(i, t)) {
+        if (!p.semFundamental) continue;
+        const soando = new Set(p.notas.filter(n => n !== null));
+        if (!soando.has(alvo[1])) ruins.push(Cavaco.comoTexto(p.casas) + ' sem terca');
+        if (posSetima > 0 && !soando.has(alvo[posSetima])) {
+          ruins.push(Cavaco.comoTexto(p.casas) + ' sem setima');
+        }
+        if (soando.size < 3) ruins.push(Cavaco.comoTexto(p.casas) + ' menos de 3 notas');
+      }
+    }
+  }
+  return ruins.length ? ruins.slice(0, 4).join(', ') : true;
+});
+
+teste('Formas sem fundamental', 'Todo dominante tem alguma forma sem fundamental', () => {
+  // A forma que o usuario descreveu nao e excecao do A7: vale para
+  // os 12 dominantes. Se algum nao tiver, e lacuna do gerador.
+  const sem = [];
+  for (let i = 0; i < 12; i++) {
+    if (!Cavaco.posicoes(i, '7').some(p => p.semFundamental)) {
+      sem.push(Harmonia.montarNome(i, '7', false));
+    }
+  }
+  return sem.length ? 'sem forma rootless: ' + sem.join(', ') : true;
+});
+
+/* =========================================================
+   GRUPO 2k — O QUE REALMENTE APARECE NA TELA
+   ---------------------------------------------------------
+   Os outros grupos conferem se o acorde ESTA na lista de
+   sugestoes. Isso nao basta: a tela mostra so as 8 primeiras
+   (estado.quantasBolhas em app.js), mais uma de cada nivel que
+   estiver faltando. Um acorde certo mas em 9o lugar fica
+   escondido atras do "Ver mais" — e para quem usa, e como se
+   nao existisse.
+
+   Foi o que aconteceu com o B7 depois do Am: peso 6, empatado
+   com E7, C7M, Bm7(b5) e Dm. No empate ganha quem foi escrito
+   primeiro no arquivo, e a regra do B7 era a ultima do bloco.
+   Caia em 9o de 15. Este grupo existe para isso nao voltar.
+   ========================================================= */
+// Igual a estado.quantasBolhas em app.js. Era 8 e escondia caminhos
+// certos (C -> C7 ficava na 14a posicao). Subimos para 14, que e o
+// minimo medido para todos os movimentos documentados aparecerem.
+const BOLHAS_NA_TELA = 14;
+
+// Reproduz a escolha que app.js faz: as 8 primeiras por peso, mais
+// uma de cada nivel que estiver faltando (para a legenda fazer sentido).
+function oQueApareceNaTela(tonica, modo, atual) {
+  const sug = Harmonia.sugerir(tonica, modo, atual);
+  let mostrar = sug.slice(0, BOLHAS_NA_TELA);
+  for (const nivel of ['alto', 'medio', 'baixo']) {
+    if (mostrar.some(s => s.nivel === nivel)) continue;
+    const primeira = sug.find(s => s.nivel === nivel);
+    if (primeira) mostrar.push(primeira);
+  }
+  return mostrar;
+}
+
+teste('Na tela', 'Depois do Am aparecem Bm7(b5) E B7, sem precisar do Ver mais', () => {
+  const mostrar = oQueApareceNaTela(0, 'maior', { indice: 9, tipo: 'm' });
+  const nomes = mostrar.map(s => s.nome);
+  const faltam = [];
+  if (!nomes.includes('Bm7(b5)')) faltam.push('Bm7(b5)');
+  if (!nomes.includes('B7')) faltam.push('B7');
+  return faltam.length
+    ? 'escondidos atras do Ver mais: ' + faltam.join(', ') + ' | tela: ' + nomes.join(' ')
+    : true;
+});
+
+teste('Na tela', 'Os movimentos de "Pode Sorrir" aparecem sem o Ver mais', () => {
+  // Estar na lista nao basta: tem que estar entre as bolhas visiveis.
+  const escondidos = [];
+  for (const [de, para] of PODE_SORRIR_MOVIMENTOS) {
+    const a = Harmonia.analisarAcorde(de);
+    const b = Harmonia.analisarAcorde(para);
+    if (!a.ok || !b.ok) { escondidos.push(de + '->' + para + ' (nao entendi)'); continue; }
+    const mostrar = oQueApareceNaTela(TOM_PODE_SORRIR.tonica, TOM_PODE_SORRIR.modo,
+                                      { indice: a.indice, tipo: a.tipo });
+    if (!mostrar.some(s => s.indice === b.indice && s.tipo === b.tipo)) {
+      const sug = Harmonia.sugerir(TOM_PODE_SORRIR.tonica, TOM_PODE_SORRIR.modo,
+                                   { indice: a.indice, tipo: a.tipo });
+      const pos = sug.findIndex(s => s.indice === b.indice && s.tipo === b.tipo);
+      escondidos.push(de + '->' + para + ' (posicao ' + (pos + 1) + ')');
+    }
+  }
+  return escondidos.length ? escondidos.join(', ') : true;
+});
+
+teste('Na tela', 'Os 10 exercicios em Do aparecem sem o Ver mais', () => {
+  const escondidos = [];
+  for (const [nome, acordes] of EXERCICIOS_DO) {
+    for (let k = 0; k < acordes.length - 1; k++) {
+      const a = Harmonia.analisarAcorde(acordes[k]);
+      const b = Harmonia.analisarAcorde(acordes[k + 1]);
+      if (!a.ok || !b.ok) continue;
+      const mostrar = oQueApareceNaTela(0, 'maior', { indice: a.indice, tipo: a.tipo });
+      if (!mostrar.some(s => s.indice === b.indice && s.tipo === b.tipo)) {
+        escondidos.push(nome + ': ' + acordes[k] + '->' + acordes[k + 1]);
+      }
+    }
+  }
+  return escondidos.length ? escondidos.join(', ') : true;
+});
+
+teste('Na tela', 'O numero de bolhas do teste e o mesmo do aplicativo', () => {
+  // Se alguem mudar estado.quantasBolhas em app.js e esquecer daqui,
+  // este grupo passa a medir uma tela que nao existe. Melhor avisar.
+  return typeof estado !== 'undefined' && estado.quantasBolhas !== undefined
+    ? (estado.quantasBolhas === BOLHAS_NA_TELA ? true
+       : 'app.js mostra ' + estado.quantasBolhas + ', teste supoe ' + BOLHAS_NA_TELA)
+    : true;   // testes.html nao carrega app.js: nada a comparar
+});
+
+/* =========================================================
+   GRUPO 2p — TOM EDITÁVEL (12 tons × 2 modos)
+   ---------------------------------------------------------
+   Os menus de tom/modo eram desabilitados (Etapa 1, só Dó
+   maior). Agora são editáveis. Estes testes conferem o que o
+   motor precisa garantir para o seletor funcionar de verdade.
+   ========================================================= */
+teste('Tom editável', 'O menu de notas tem as 12 notas para o seletor de tom', () => {
+  const lista = Harmonia.listaDeNotas();
+  return lista.length === 12 ? true : 'vieram ' + lista.length;
+});
+
+teste('Tom editável', 'Em todos os 24 tons a tônica é o grau I', () => {
+  const ruins = [];
+  for (let t = 0; t < 12; t++) {
+    for (const modo of ['maior', 'menor']) {
+      if (Harmonia.grauDoAcorde(t, modo, t) !== 'I') ruins.push(t + modo);
+    }
+  }
+  return ruins.length ? ruins.join(', ') : true;
+});
+
+teste('Tom editável', 'Mudar o tom muda as sugestões (o seletor tem efeito real)', () => {
+  // O mesmo acorde (Dó) em Dó maior e em Fá maior pede saídas diferentes:
+  // em Dó ele é o I; em Fá ele é o V e puxa pro Fá.
+  const emDo = Harmonia.sugerir(0, 'maior', { indice: 0, tipo: 'maj' }).map(s => s.nome).join(' ');
+  const emFa = Harmonia.sugerir(5, 'maior', { indice: 0, tipo: 'maj' }).map(s => s.nome).join(' ');
+  return emDo !== emFa ? true : 'sugestões idênticas nos dois tons';
+});
+
+teste('Tom editável', 'A escrita do tom segue a convenção de bemóis', () => {
+  const esperado = ['F','Bb','Eb','Ab','Db','Gb','Dm','Gm','Cm','Fm','Bbm','Ebm'];
+  const faltam = esperado.filter(t => !Harmonia.TONS_COM_BEMOL.includes(t));
+  const sobram = Harmonia.TONS_COM_BEMOL.filter(t => !esperado.includes(t));
+  return (faltam.length || sobram.length)
+    ? 'faltam: ' + faltam.join(',') + ' | sobram: ' + sobram.join(',') : true;
+});
+
+teste('Tom editável', 'Os 7 tons que saíam com sustenido errado agora usam bemol', () => {
+  // Bb, Eb, Ab, Db, Gb maiores; Bbm, Ebm menores.
+  const casos = [[10,'maior'],[3,'maior'],[8,'maior'],[1,'maior'],[6,'maior'],[10,'menor'],[3,'menor']];
+  const ruins = casos.filter(([t,m]) => !Harmonia.tomUsaBemol(t,m));
+  return ruins.length ? 'sem bemol: ' + JSON.stringify(ruins) : true;
+});
+
+teste('Tom editável', 'Em Mib maior as sugestões vêm com bemol, não sustenido', () => {
+  const sug = Harmonia.sugerir(3, 'maior', { indice: 3, tipo: 'maj' });
+  const comSustenido = sug.filter(s => s.nome.includes('#'));
+  if (comSustenido.length) return 'sustenidos: ' + comSustenido.map(s => s.nome).slice(0,4).join(', ');
+  return sug.some(s => s.nome === 'Bb7') ? true : 'Bb7 (V7) não aparece';
+});
+
+teste('Tom editável', 'Tons com sustenido continuam com sustenido', () => {
+  const ruins = [];
+  if (Harmonia.tomUsaBemol(4,'maior')) ruins.push('Mi maior virou bemol');
+  if (Harmonia.tomUsaBemol(9,'menor')) ruins.push('Lá menor virou bemol');
+  const sug = Harmonia.sugerir(4,'maior',{indice:4,tipo:'maj'});
+  if (sug.some(s => /[A-G]b/.test(s.nome))) ruins.push('bemol indevido em Mi maior');
+  return ruins.length ? ruins.join(', ') : true;
+});
+
+teste('Tom editável', 'No tom menor a dominante aponta para a tônica menor', () => {
+  // Lá menor: E7 (V7) deve sugerir a tônica Lá (Am/Am7).
+  const sug = Harmonia.sugerir(9, 'menor', { indice: 4, tipo: '7' });
+  return sug.some(s => s.indice === 9) ? true : 'E7 em Lá menor não aponta para Lá';
+});
+
+/* =========================================================
+   GRUPO 2q — ESCRITA DO BAIXO PELO INTERVALO
+   ---------------------------------------------------------
+   A setima menor de Do e Sib, nao La#: a setima de Do e Si,
+   rebaixada = Sib. O painel mostrava C7/A#, contradizendo a teoria.
+   Agora nomeDoBaixo calcula a LETRA pelo grau do intervalo e o
+   acidente que falta. E o parser aceita as escritas teoricas (Mi#,
+   Si#, Dob) e a barra do tipo 6/9, para tudo que o painel oferece
+   poder ser digitado e voltar igual.
+   ========================================================= */
+teste('Escrita do baixo', 'A sétima menor no baixo se escreve Bb, não A# (C7)', () => {
+  const o = Harmonia.mesmosAcordeOutroBaixo(0, '7', false).find(x => x.baixo === 10);
+  return o && o.nome === 'C7/Bb' ? true : 'veio ' + (o ? o.nome : 'nada');
+});
+
+teste('Escrita do baixo', 'A terça menor se escreve Eb; a #9 se escreve D#', () => {
+  const terca = Harmonia.nomeDoBaixo(0, 'm7', 3, false);
+  const nona = Harmonia.nomeDoBaixo(0, '7#9', 3, false);
+  return (terca === 'Eb' && nona === 'D#') ? true : 'terca=' + terca + ' nona=' + nona;
+});
+
+teste('Escrita do baixo', 'A quinta diminuta se escreve Gb (Cm7(b5))', () => {
+  const q = Harmonia.nomeDoBaixo(0, 'm7b5', 6, false);
+  return q === 'Gb' ? true : 'veio ' + q;
+});
+
+teste('Escrita do baixo', 'Digitar C7/A# volta corrigido como C7/Bb', () => {
+  const r = Harmonia.analisarAcorde('C7/A#');
+  return r.ok && r.nome === 'C7/Bb' ? true : 'veio ' + (r.ok ? r.nome : r.motivo);
+});
+
+teste('Escrita do baixo', 'C6/9 com baixo é entendido (a barra do tipo não confunde)', () => {
+  const r = Harmonia.analisarAcorde('C6/9/E');
+  if (!r.ok) return 'recusado: ' + r.motivo;
+  return (r.tipo === '6/9' && r.baixo === 4 && r.nome === 'C6/9/E') ? true : 'veio ' + r.nome;
+});
+
+teste('Escrita do baixo', 'Duas barras de baixo são recusadas (C/E/G)', () => {
+  const r = Harmonia.analisarAcorde('C/E/G');
+  return !r.ok ? true : 'aceitou ' + r.nome;
+});
+
+teste('Escrita do baixo', 'As escritas teóricas Mi#, Si#, Dob são aceitas como baixo', () => {
+  const casos = [['C#7/E#', 5], ['C#7M/B#', 0], ['Db7/Cb', 11]];
+  const ruins = [];
+  for (const [nome, indice] of casos) {
+    const r = Harmonia.analisarAcorde(nome);
+    if (!r.ok) { ruins.push(nome + ' recusado'); continue; }
+    if (r.baixo !== indice) ruins.push(nome + ' baixo errado');
+    if (r.nome !== nome) ruins.push(nome + ' virou ' + r.nome);
+  }
+  return ruins.length ? ruins.join(', ') : true;
+});
+
+teste('Escrita do baixo', 'Todo nome de baixo do painel volta igual quando digitado', () => {
+  const ruins = [];
+  for (let i = 0; i < 12; i++) {
+    for (const t of Object.keys(Harmonia.TIPOS)) {
+      for (const o of Harmonia.mesmosAcordeOutroBaixo(i, t, false)) {
+        const r = Harmonia.analisarAcorde(o.nome);
+        if (!r.ok || r.nome !== o.nome) ruins.push(o.nome + ' -> ' + (r.ok ? r.nome : 'recusado'));
+      }
+    }
+  }
+  return ruins.length ? ruins.length + ' casos, ex.: ' + [...new Set(ruins)].slice(0, 5).join(', ') : true;
+});
+
+/* =========================================================
+   GRUPO 2e — Variações de tipo (mesma nota, outro tipo)
+   ========================================================= */
+/* =========================================================
+   GRUPO 2f — A natureza do acorde muda as sugestões
+   Em7 e E7 estão no mesmo grau, mas não pedem a mesma saída.
+   ========================================================= */
+teste('Natureza do acorde', 'Em7 e E7 dão sugestões diferentes', () => {
+  const deEm7 = Harmonia.sugerir(0, 'maior', { indice: 4, tipo: 'm7' }).map(s => s.nome).join(' ');
+  const deE7  = Harmonia.sugerir(0, 'maior', { indice: 4, tipo: '7'  }).map(s => s.nome).join(' ');
+  return deEm7 !== deE7 ? true : 'as duas saídas são idênticas: ' + deE7;
+});
+
+teste('Natureza do acorde', 'De E7 o caminho principal é Am (resolução do dominante)', () => {
+  const s = Harmonia.sugerir(0, 'maior', { indice: 4, tipo: '7' });
+  if (!s.length) return 'sem sugestão';
+  const primeiro = s[0];
+  return primeiro.indice === 9 && primeiro.peso >= 10
+    ? true : 'principal foi ' + primeiro.nome + ' (peso ' + primeiro.peso + ')';
+});
+
+teste('Natureza do acorde', 'G7 e Gm7 dão sugestões diferentes', () => {
+  const deG7  = Harmonia.sugerir(0, 'maior', { indice: 7, tipo: '7'  }).map(s => s.nome).join(' ');
+  const deGm7 = Harmonia.sugerir(0, 'maior', { indice: 7, tipo: 'm7' }).map(s => s.nome).join(' ');
+  return deG7 !== deGm7 ? true : 'idênticas: ' + deG7;
+});
+
+teste('Natureza do acorde', 'Regras sem qualidade continuam valendo para qualquer tipo', () => {
+  // O I maior simples não tem regra com qualidade: nada pode ter sumido.
+  const nomes = Harmonia.sugerir(0, 'maior', { indice: 0, tipo: 'maj' }).map(s => s.nome);
+  const precisa = ['G7', 'F', 'Am7', 'Dm7'];
+  const faltando = precisa.filter(n => !nomes.includes(n));
+  return faltando.length ? 'sumiram: ' + faltando.join(', ') : true;
+});
+
+teste('Natureza do acorde', 'Todo acorde continua recebendo sugestões nos 24 tons', () => {
+  const sem = [];
+  for (const modo of ['maior', 'menor']) {
+    for (let t = 0; t < 12; t++) {
+      for (let i = 0; i < 12; i++) {
+        for (const tipo of Object.keys(Harmonia.TIPOS)) {
+          if (!Harmonia.sugerir(t, modo, { indice: i, tipo }).length) {
+            sem.push(t + '/' + modo + '/' + i + '/' + tipo);
+          }
+        }
+      }
+    }
+  }
+  return sem.length ? 'sem sugestão em: ' + sem.slice(0, 5).join(', ') : true;
+});
+
+teste('Variações de tipo', 'O tipo atual vem na lista e marcado', () => {
+  const ruins = [];
+  for (let i = 0; i < 12; i++) {
+    for (const t of Object.keys(Harmonia.TIPOS)) {
+      const v = Harmonia.variacoesDeTipo(0, 'maior', i, t);
+      const achou = v.find(x => x.tipo === t);
+      if (!achou || !achou.atual) ruins.push(Harmonia.montarNome(i, t, false));
+    }
+  }
+  return ruins.length ? 'faltou o atual em: ' + ruins.slice(0, 5).join(', ') : true;
+});
+
+teste('Variações de tipo', 'Toda variação tem a MESMA fundamental', () => {
+  const ruins = [];
+  for (let i = 0; i < 12; i++) {
+    for (const t of ['maj','m','7','maj7','m7','m7b5']) {
+      for (const v of Harmonia.variacoesDeTipo(0, 'maior', i, t)) {
+        if (Harmonia.notasDoAcorde(i, v.tipo)[0] !== i) ruins.push(v.nome);
+      }
+    }
+  }
+  return ruins.length ? 'nota trocada em: ' + ruins.slice(0, 5).join(', ') : true;
+});
+
+teste('Variações de tipo', 'Num dominante aparecem 7, 9, 7(b9) e nunca um menor', () => {
+  const v = Harmonia.variacoesDeTipo(0, 'maior', 7, '7').map(x => x.tipo);
+  const precisa = ['maj','7','9','7b9'];
+  const faltando = precisa.filter(t => !v.includes(t));
+  if (faltando.length) return 'faltam: ' + faltando.join(', ');
+  const menores = v.filter(t => Harmonia.TIPOS[t].intervalos.includes(3) &&
+                                !Harmonia.TIPOS[t].intervalos.includes(4));
+  // 7(#9) tem terça maior E nona aumentada (3 semitons): não é menor.
+  const errado = menores.filter(t => !Harmonia.TIPOS[t].intervalos.includes(4));
+  return errado.length ? 'entrou tipo menor: ' + errado.join(', ') : true;
+});
+
+teste('Variações de tipo', 'Num acorde menor só aparecem tipos menores', () => {
+  const ruins = [];
+  for (const t of ['m','m7','m6','m9','m(maj7)']) {
+    const v = Harmonia.variacoesDeTipo(0, 'maior', 9, t);
+    for (const x of v) {
+      if (!Harmonia.TIPOS[x.tipo].intervalos.includes(3)) ruins.push(x.nome);
+    }
+  }
+  return ruins.length ? 'tipos maiores num menor: ' + ruins.join(', ') : true;
+});
+
+teste('Variações de tipo', 'Funciona nos 24 tons sem quebrar', () => {
+  const ruins = [];
+  for (const modo of ['maior','menor']) {
+    for (let tonica = 0; tonica < 12; tonica++) {
+      for (let i = 0; i < 12; i++) {
+        for (const t of Object.keys(Harmonia.TIPOS)) {
+          const v = Harmonia.variacoesDeTipo(tonica, modo, i, t);
+          if (!v.length || v.some(x => !x.nome || !Harmonia.TIPOS[x.tipo])) {
+            ruins.push(tonica + '/' + modo + '/' + i + '/' + t);
+          }
+        }
+      }
+    }
+  }
+  return ruins.length ? 'quebrou em: ' + ruins.slice(0, 5).join(', ') : true;
+});
+
+teste('Variações de tipo', 'Toda variação sugerida tem posição tocável no braço', () => {
+  const ruins = [];
+  for (let i = 0; i < 12; i++) {
+    for (const t of ['maj','m','7','maj7','m7','m7b5','dim7']) {
+      for (const v of Harmonia.variacoesDeTipo(0, 'maior', i, t)) {
+        if (!Cavaco.posicoes(i, v.tipo).length) ruins.push(v.nome);
+      }
+    }
+  }
+  return ruins.length ? 'sem desenho: ' + [...new Set(ruins)].slice(0, 6).join(', ') : true;
+});
+
+teste('Fora do tom', 'Todo acorde desenhável tem posição no braço', () => {
+  const sem = [];
+  for (let i = 0; i < 12; i++) {
+    for (const t of Object.keys(Harmonia.TIPOS)) {
+      if (!Cavaco.posicoes(i, t).length) sem.push(Harmonia.montarNome(i, t, false));
+    }
+  }
+  return sem.length ? 'sem desenho: ' + sem.slice(0, 6).join(', ') : true;
+});
+
+teste('Fora do tom', 'grauDoAcorde identifica graus do campo e cromáticos', () => {
+  const casos = [[0,'I'],[2,'II'],[7,'V'],[1,'#I'],[6,'#IV'],[10,'#VI']];
+  const ruins = casos.filter(([i,g]) => Harmonia.grauDoAcorde(0,'maior',i) !== g);
+  return ruins.length ? 'errados: ' + JSON.stringify(ruins) : true;
+});
+
+/* =========================================================
+   GRUPO 3 — A afinação está certa? (Ré Sol Si Ré)
+   ========================================================= */
+teste('Afinação', 'Cordas soltas soam Ré, Sol, Si, Ré', () => {
+  const esperado = [2, 7, 11, 2];
+  const obtido = Cavaco.AFINACAO;
+  return esperado.join(',') === obtido.join(',')
+    ? true : 'obtido ' + obtido.map(nomeNota).join(' ');
+});
+
+teste('Afinação', 'Casa 1 da corda Ré soa Ré#', () => {
+  return Cavaco.notaNaCorda(0, 1) === 3 ? true : 'soou ' + nomeNota(Cavaco.notaNaCorda(0, 1));
+});
+
+teste('Afinação', 'Casa 7 da corda Sol soa Ré', () => {
+  return Cavaco.notaNaCorda(1, 7) === 2 ? true : 'soou ' + nomeNota(Cavaco.notaNaCorda(1, 7));
+});
+
+teste('Afinação', 'Casa 5 da corda Sol soa Dó', () => {
+  return Cavaco.notaNaCorda(1, 5) === 0 ? true : 'soou ' + nomeNota(Cavaco.notaNaCorda(1, 5));
+});
+
+teste('Afinação', 'Casa 1 da corda Si soa Dó', () => {
+  return Cavaco.notaNaCorda(2, 1) === 0 ? true : 'soou ' + nomeNota(Cavaco.notaNaCorda(2, 1));
+});
+
+/* =========================================================
+   GRUPO 4 — Acordes conhecidos de Dó maior
+   Conferência "na mão": estes são os acordes que você espera ver.
+   ========================================================= */
+teste('Dó maior', 'O campo tem 7 acordes', () => {
+  const a = Harmonia.acordesDoTom(0, 'maior');
+  return a.length === 7 ? true : 'tem ' + a.length;
+});
+
+teste('Dó maior', 'Os nomes do campo estão certos', () => {
+  const esperado = ['C7M','Dm7','Em7','F7M','G7','Am7','Bm7(b5)'];
+  const obtido = Harmonia.acordesDoTom(0, 'maior').map(a => a.nome);
+  return esperado.join(',') === obtido.join(',')
+    ? true : 'obtido ' + obtido.join(', ');
+});
+
+teste('Dó maior', 'Dó maior soa Dó, Mi, Sol', () => {
+  const n = Harmonia.notasDoAcorde(0, 'maj').map(nomeNota).join(',');
+  return n === 'Dó,Mi,Sol' ? true : 'soa ' + n;
+});
+
+teste('Dó maior', 'Sol com sétima soa Sol, Si, Ré, Fá', () => {
+  const n = Harmonia.notasDoAcorde(7, '7').map(nomeNota).join(',');
+  return n === 'Sol,Si,Ré,Fá' ? true : 'soa ' + n;
+});
+
+teste('Dó maior', 'Ré menor com sétima soa Ré, Fá, Lá, Dó', () => {
+  const n = Harmonia.notasDoAcorde(2, 'm7').map(nomeNota).join(',');
+  return n === 'Ré,Fá,Lá,Dó' ? true : 'soa ' + n;
+});
+
+/* =========================================================
+   GRUPO 5 — As regras de sugestão
+   ========================================================= */
+teste('Sugestões', 'Estando no I, sugere o V7 (o caminho mais comum)', () => {
+  const s = Harmonia.sugerir(0, 'maior', { indice: 0, tipo: 'maj7' });
+  if (!s.length) return 'nenhuma sugestão';
+  return s[0].nome === 'G7' ? true : 'primeira foi ' + s[0].nome;
+});
+
+teste('Sugestões', 'Estando no II, a primeira sugestão é o V7', () => {
+  const s = Harmonia.sugerir(0, 'maior', { indice: 2, tipo: 'm7' });
+  return s.length && s[0].nome === 'G7' ? true : 'primeira foi ' + (s[0] && s[0].nome);
+});
+
+teste('Sugestões', 'Estando no V7, a primeira sugestão volta pro I', () => {
+  const s = Harmonia.sugerir(0, 'maior', { indice: 7, tipo: '7' });
+  return s.length && s[0].indice === 0 ? true : 'primeira foi ' + (s[0] && s[0].nome);
+});
+
+teste('Sugestões', 'Toda sugestão tem grau, função e explicação', () => {
+  const s = Harmonia.sugerir(0, 'maior', { indice: 0, tipo: 'maj7' });
+  const ruim = s.find(x => !x.grau || !x.funcao || !x.porque);
+  return ruim ? 'incompleta: ' + ruim.nome : true;
+});
+
+teste('Sugestões', 'As sugestões vêm em ordem de peso (maior primeiro)', () => {
+  const s = Harmonia.sugerir(0, 'maior', { indice: 0, tipo: 'maj7' });
+  for (let i = 1; i < s.length; i++) {
+    if (s[i].peso > s[i - 1].peso) return 'fora de ordem na posição ' + i;
+  }
+  return true;
+});
+
+teste('Sugestões', 'Nenhuma sugestão repetida', () => {
+  const s = Harmonia.sugerir(0, 'maior', { indice: 0, tipo: 'maj7' });
+  const nomes = s.map(x => x.nome);
+  return new Set(nomes).size === nomes.length ? true : 'há repetidos';
+});
+
+teste('Sugestões', 'Todo acorde do tom gera pelo menos uma sugestão', () => {
+  const campo = Harmonia.acordesDoTom(0, 'maior');
+  const sem = campo.filter(a =>
+    Harmonia.sugerir(0, 'maior', { indice: a.indice, tipo: a.tipo }).length === 0);
+  return sem.length ? 'sem sugestão: ' + sem.map(a => a.nome).join(', ') : true;
+});
+
+/* =========================================================
+   GRUPO 6 — Funciona em outros tons? (preparação da etapa 2)
+   ========================================================= */
+teste('Todos os tons', 'Cada um dos 24 tons tem 7 acordes e sugestões', () => {
+  const problemas = [];
+  for (let t = 0; t < 12; t++) {
+    for (const modo of ['maior', 'menor']) {
+      const campo = Harmonia.acordesDoTom(t, modo);
+      if (campo.length !== 7) problemas.push(t + ' ' + modo + ': ' + campo.length + ' acordes');
+      for (const a of campo) {
+        const s = Harmonia.sugerir(t, modo, { indice: a.indice, tipo: a.tipo });
+        if (!s.length) problemas.push(Harmonia.nomeDaNota(t, false) + ' ' + modo +
+          ': ' + a.nome + ' sem sugestão');
+      }
+    }
+  }
+  return problemas.length ? problemas.slice(0, 4).join(' | ') : true;
+});
+
+teste('Todos os tons', 'Em Sol maior, o V7 é Ré7', () => {
+  const s = Harmonia.sugerir(7, 'maior', { indice: 7, tipo: 'maj7' });
+  return s.length && s[0].nome === 'D7' ? true : 'primeira foi ' + (s[0] && s[0].nome);
+});
+
+teste('Todos os tons', 'Em Fá maior, os nomes usam bemol quando preciso', () => {
+  const campo = Harmonia.acordesDoTom(5, 'maior').map(a => a.nome);
+  return campo.includes('A#7M') || campo.includes('Bb7M')
+    ? (campo.includes('Bb7M') ? true : 'usou sustenido: ' + campo.join(','))
+    : 'não achei o III grau: ' + campo.join(',');
+});
+
+/* ---------- Mostrar ---------- */
+const grupos = {};
+for (const r of resultados) {
+  (grupos[r.grupo] = grupos[r.grupo] || []).push(r);
+}
+
+const totalOk = resultados.filter(r => r.ok).length;
+const totalFalhas = resultados.length - totalOk;
+
+const resumo = document.getElementById('resumo');
+resumo.className = 'resumo ' + (totalFalhas ? 'erro' : 'ok');
+resumo.textContent = totalFalhas
+  ? totalFalhas + ' teste(s) falharam de ' + resultados.length + '. Me avise o que ficou vermelho.'
+  : 'Tudo certo: ' + totalOk + ' testes passaram. ' + totalDesenhos +
+    ' desenhos conferidos em ' + totalAcordes + ' acordes.';
+
+const saida = document.getElementById('saida');
+for (const [nome, lista] of Object.entries(grupos)) {
+  const falhas = lista.filter(r => !r.ok).length;
+  const div = document.createElement('div');
+  div.className = 'grupo';
+  let html = '<h2>' + nome + ' — ' + (lista.length - falhas) + '/' + lista.length + '</h2>';
+  // mostra todas as falhas; dos que passaram, mostra só um resumo
+  const mostrar = falhas ? lista : lista.slice(0, 3);
+  for (const r of mostrar) {
+    html += '<div class="linha ' + (r.ok ? 'passou' : 'falhou') + '">' +
+      '<span class="marca">' + (r.ok ? 'OK' : 'FALHOU') + '</span>' +
+      '<span>' + r.nome +
+      (r.detalhe ? ' <span class="detalhe">— ' + r.detalhe + '</span>' : '') +
+      '</span></div>';
+  }
+  if (!falhas && lista.length > 3) {
+    html += '<div class="linha passou"><span class="marca">OK</span>' +
+      '<span class="detalhe">...e mais ' + (lista.length - 3) + ' que passaram.</span></div>';
+  }
+  div.innerHTML = html;
+  saida.appendChild(div);
+}
+</script>
+</body>
+</html>

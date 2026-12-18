@@ -1,0 +1,40 @@
+AJUDANTE DO MÚSICO — como abrir e testar
+========================================
+
+1. Dê dois cliques em index.html. Abre no navegador e funciona
+   offline, direto do disco. Não precisa instalar nada nem servidor.
+
+2. Digite um acorde (ex.: Am) e veja as bolhas de sugestão.
+   Clique numa bolha para acrescentar à sequência.
+
+3. Na sequência, "⇄ tipo" abre os BAIXOS do mesmo acorde:
+   fundamental, terça, quinta, sétima (ex.: C7, C7/E, C7/G, C7/Bb)
+   e uma fila tracejada de baixos de passagem (nota fora do acorde).
+   "⟳ repetir" repete o acorde já com outra forma/baixo.
+   Cada cartão guarda a sua digitação.
+
+4. "⇄ outras posições" mostra todos os desenhos no braço do cavaco.
+   Clique num para escolher; o nome acompanha o baixo (A7/E etc.).
+
+5. Abra testes.html no navegador: são os testes automáticos.
+   Deve ficar tudo verde (559 testes, 4819 desenhos conferidos).
+
+6. O som ainda é sintético (provisório). Para usar gravações reais
+   de cavaquinho, leia audios/LEIA-ME.txt.
+
+Arquivos principais:
+- harmonia.js  -> regras musicais (é aqui que se calibra)
+- cavaco.js    -> desenhos no braço (calculados das notas, nunca decorados)
+- app.js       -> comportamento da tela
+- estilo.css   -> aparência
+- som.js       -> áudio (gravações em audios/ + fallback sintético)
+
+O tom e o modo são editáveis (12 tons × maior/menor): as sugestões
+e os graus seguem o tom escolhido. O site abre em Lá menor, o tom
+real das músicas de referência ("Pode Sorrir", "O Meu Lugar"), que
+estão calibradas e testadas nesse tom.
+
+Na sequência, clique em qualquer acorde para selecioná-lo (fica verde)
+e editá-lo: trocar o baixo, a forma, repetir ou remover (✕).
+O verde marca o cartão em edição — não precisa ser o último. Clicar
+no corpo do cartão abre as posições para escolher a forma no braço.

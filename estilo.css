@@ -1,0 +1,441 @@
+/* ============================================================
+   ESTILO.CSS — a aparência do site
+   ------------------------------------------------------------
+   Feito para abrir no navegador do computador.
+   As medidas estão em "rem" e as cores em variáveis lá em cima,
+   para ficar fácil mudar tudo de uma vez.
+
+   Quando quisermos a versão de celular, basta acrescentar um
+   bloco "@media (max-width: 700px)" no fim deste arquivo.
+   Nada aqui precisa ser reescrito para isso.
+   ============================================================ */
+
+:root {
+  --fundo:        #f4f6f8;
+  --papel:        #ffffff;
+  --tinta:        #1b1f24;
+  --tinta-suave:  #5d6773;
+  --linha:        #e1e6eb;
+  --destaque:     #1f7a4d;   /* verde do samba */
+  --destaque-cl:  #e6f4ec;
+  --alerta:       #a86a12;
+  --alerta-cl:    #fdf3e2;
+  --sombra:       0 1px 3px rgba(20,30,40,.07), 0 6px 18px rgba(20,30,40,.05);
+  --raio:         12px;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: system-ui, "Segoe UI", Roboto, sans-serif;
+  background: var(--fundo);
+  color: var(--tinta);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ---------- Cabeçalho ---------- */
+header.topo {
+  background: var(--papel);
+  border-bottom: 1px solid var(--linha);
+  padding: 18px 28px;
+}
+header.topo .miolo {
+  max-width: 1100px; margin: 0 auto;
+  display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap;
+}
+header.topo h1 { font-size: 20px; margin: 0; letter-spacing: -.2px; }
+header.topo .etapa {
+  font-size: 12px; color: var(--destaque); background: var(--destaque-cl);
+  padding: 3px 9px; border-radius: 20px; font-weight: 600;
+}
+header.topo p { margin: 0; font-size: 13.5px; color: var(--tinta-suave); }
+
+/* ---------- Estrutura ---------- */
+main {
+  max-width: 1100px; margin: 0 auto; padding: 24px 28px 60px;
+}
+
+.cartao {
+  background: var(--papel);
+  border: 1px solid var(--linha);
+  border-radius: var(--raio);
+  box-shadow: var(--sombra);
+  padding: 20px 22px;
+  margin-bottom: 20px;
+}
+.cartao > h2 {
+  font-size: 14px; text-transform: uppercase; letter-spacing: .6px;
+  color: var(--tinta-suave); margin: 0 0 14px; font-weight: 700;
+}
+
+/* ---------- Escolha inicial ---------- */
+.linha-escolha { display: flex; gap: 18px; flex-wrap: wrap; align-items: flex-end; }
+.campo { display: flex; flex-direction: column; gap: 5px; }
+.campo label { font-size: 12.5px; color: var(--tinta-suave); font-weight: 600; }
+select, input[type=text] {
+  font: inherit; font-size: 15px; padding: 8px 11px;
+  border: 1px solid var(--linha); border-radius: 8px;
+  background: var(--papel); color: var(--tinta); min-width: 130px;
+}
+select:focus, input:focus { outline: 2px solid var(--destaque); outline-offset: 1px; }
+select:disabled { background: #f0f2f5; color: var(--tinta-suave); }
+
+button {
+  font: inherit; cursor: pointer; border-radius: 8px;
+  border: 1px solid var(--linha); background: var(--papel);
+  color: var(--tinta); padding: 8px 14px; font-size: 14px;
+  transition: background .12s, border-color .12s;
+}
+button:hover:not(:disabled) { background: #f0f3f6; border-color: #cfd6dd; }
+button:disabled { opacity: .45; cursor: default; }
+button.principal {
+  background: var(--destaque); border-color: var(--destaque);
+  color: #fff; font-weight: 600;
+}
+button.principal:hover:not(:disabled) { background: #196540; border-color: #196540; }
+
+/* ---------- Escolha do acorde: nota + tipo + digitação ---------- */
+.nota-tom {
+  font-size: 12.5px; color: var(--tinta-suave); margin: 0;
+  max-width: 420px; align-self: center;
+}
+
+.campo-resultado { min-width: 120px; }
+.previa {
+  font-size: 22px; font-weight: 700; color: var(--destaque);
+  background: var(--destaque-cl); border: 1px solid #bcdcc9;
+  border-radius: 8px; padding: 4px 14px; min-height: 40px;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+
+.linha-digitar {
+  display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap;
+  margin-top: 16px; padding-top: 16px; border-top: 1px dashed var(--linha);
+}
+.campo-largo { flex: 1 1 260px; }
+.campo-largo input { width: 100%; }
+
+.dica-escolha {
+  font-size: 12.5px; color: var(--tinta-suave); margin: 14px 0 0;
+}
+
+.aviso-acorde {
+  font-size: 13px; border-radius: 8px; padding: 10px 13px; margin-top: 12px;
+  border: 1px solid;
+}
+.aviso-acorde.erro {
+  background: #fdeaea; color: #8c1d1c; border-color: #f0b4b3;
+}
+.aviso-acorde.ok {
+  background: var(--destaque-cl); color: #145c39; border-color: #a8dcb6;
+}
+
+/* ---------- Sequência ---------- */
+.sequencia { display: flex; gap: 10px; flex-wrap: wrap; align-items: stretch; min-height: 62px; }
+.sequencia .vazio { color: var(--tinta-suave); font-size: 14px; align-self: center; }
+
+.passo {
+  border: 1px solid var(--linha); border-radius: 10px;
+  /* A direita leva mais espaco para o botao de ouvir nao cair em cima
+     do nome: acordes longos como Bm7(b5) ficavam cortados. */
+  padding: 8px 30px 8px 13px; background: #fbfcfd; min-width: 84px;
+  display: flex; flex-direction: column; gap: 2px; position: relative;
+}
+/* O cartão selecionado fica verde (era só o último; agora segue o clique).
+   cursor e hover deixam claro que qualquer cartão é clicável. */
+.passo { cursor: pointer; }
+.passo:hover { border-color: var(--destaque); }
+.passo.selecionado { border-color: var(--destaque); background: var(--destaque-cl); }
+
+/* Botão remover: aparece só no cartão selecionado (ação destrutiva). */
+.remover-passo {
+  font-size: 11px; padding: 2px 7px; border-radius: 6px; margin-top: 2px;
+  align-self: flex-start; cursor: pointer;
+  color: #a33a3a; background: #fdf3f3; border: 1px solid #e5c2c2;
+}
+.remover-passo:hover { background: #f7e0e0; border-color: #d99; }
+
+/* Aviso de qual passo está sendo editado, quando não é o último. */
+.editando-passo {
+  font-size: 12.5px; color: #145c39; background: var(--destaque-cl);
+  border-left: 3px solid var(--destaque); padding: 6px 10px;
+  border-radius: 6px; margin-bottom: 10px;
+}
+.passo .nome { font-size: 17px; font-weight: 700; }
+.passo .grau { font-size: 11.5px; color: var(--tinta-suave); }
+.passo .ouvir-mini {
+  position: absolute; top: 4px; right: 4px; padding: 1px 5px;
+  font-size: 11px; line-height: 1.4; border-radius: 5px;
+}
+
+.acoes-sequencia { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+
+/* ---------- Trocar o tipo do acorde (mesma nota) ---------- */
+.trocar-tipo {
+  font-size: 11px; padding: 2px 7px; border-radius: 6px;
+  color: var(--tinta-suave); background: #f2f5f7;
+  border: 1px solid var(--linha); cursor: pointer;
+}
+.trocar-tipo:hover { color: var(--destaque); border-color: var(--destaque); }
+.passo .trocar-tipo { margin-top: 4px; align-self: flex-start; }
+
+.painel-tipos {
+  display: flex; flex-wrap: wrap; gap: 6px; align-items: center;
+  margin-top: 8px; padding: 9px 10px;
+  background: #fff; border: 1px solid var(--destaque);
+  border-radius: 8px; box-shadow: 0 4px 14px rgba(31,122,77,.12);
+  max-width: 260px;
+}
+.painel-titulo {
+  flex: 1 0 100%; font-size: 11px; color: var(--tinta-suave);
+  font-weight: 600;
+}
+.opcao-tipo {
+  font-size: 12.5px; font-weight: 600; padding: 4px 9px;
+  border-radius: 6px; border: 1px solid var(--linha);
+  background: #fbfcfd; color: var(--tinta); cursor: pointer;
+}
+.opcao-tipo:hover { border-color: var(--destaque); background: var(--destaque-cl); }
+.opcao-tipo.atual {
+  background: var(--destaque); border-color: #145c39; color: #fff;
+}
+.fechar-tipos {
+  font-size: 11px; padding: 3px 7px; border-radius: 6px;
+  color: var(--tinta-suave); background: transparent;
+  border: 1px dashed var(--linha); cursor: pointer;
+}
+.bolha-envolve .painel-tipos { max-width: 200px; }
+
+/* ---------- As bolhas de sugestão: três níveis ---------- */
+.bolhas {
+  display: flex; flex-wrap: wrap; gap: 20px;
+  align-items: flex-start; justify-content: flex-start;
+}
+
+.bolha-envolve {
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+  width: 164px;
+}
+
+.bolha {
+  border-radius: 50%; border: 3px solid var(--destaque);
+  background: var(--destaque-cl); color: var(--tinta);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 2px; padding: 8px; text-align: center; cursor: pointer;
+  transition: transform .12s, box-shadow .12s;
+}
+.bolha:hover { transform: scale(1.05); box-shadow: 0 6px 20px rgba(31,122,77,.25); }
+.bolha .acorde { font-weight: 700; line-height: 1.1; }
+.bolha .grau { font-size: 12px; opacity: .8; }
+
+/* Nível 1 — muito provável: grande e cor forte */
+.bolha.alto {
+  background: #1f7a4d; border-color: #145c39; color: #fff;
+}
+.bolha.alto .grau { color: #d6ece0; }
+
+/* Nível 2 — provável: médio e cor média */
+.bolha.medio {
+  background: #8fcdae; border-color: #4a9b73; color: #123324;
+}
+.bolha.medio .grau { color: #235038; }
+
+/* Nível 3 — menos comum: pequeno e cor clara */
+.bolha.baixo {
+  background: #eaf5ef; border-color: #a9cdb9; color: #2c4438;
+}
+.bolha.baixo .grau { color: #5d6773; }
+
+/* Regra a confirmar: borda tracejada, mantém o tamanho do nível */
+.bolha.confirmar { border-style: dashed; border-color: var(--alerta); }
+.bolha.confirmar.alto { background: #a86a12; border-color: #7d4e0b; color: #fff; }
+.bolha.confirmar.medio { background: #e8c48a; border-color: #a86a12; color: #3d2a06; }
+.bolha.confirmar.baixo { background: var(--alerta-cl); border-color: #d3a860; color: #4a3410; }
+
+.bolha-legenda { font-size: 11.5px; text-align: center; color: var(--tinta-suave); line-height: 1.35; }
+.bolha-legenda strong { color: var(--tinta); font-weight: 600; display: block; font-size: 12px; }
+.bolha-legenda .aviso { color: var(--alerta); font-weight: 600; }
+
+/* Legenda dos três níveis */
+.legenda-niveis {
+  display: flex; gap: 20px; flex-wrap: wrap; margin-bottom: 18px;
+  font-size: 12.5px; color: var(--tinta-suave);
+}
+.item-legenda { display: inline-flex; align-items: center; gap: 7px; }
+.amostra {
+  display: inline-block; border-radius: 50%; border: 2px solid;
+}
+.amostra.alto  { width: 26px; height: 26px; background: #1f7a4d; border-color: #145c39; }
+.amostra.medio { width: 19px; height: 19px; background: #8fcdae; border-color: #4a9b73; }
+.amostra.baixo { width: 13px; height: 13px; background: #eaf5ef; border-color: #a9cdb9; }
+
+/* Botão "ver mais" / "ver só as principais" */
+#btnVerMais { display: block; margin: 18px auto 0; }
+
+.explicacao {
+  margin-top: 16px; padding: 12px 15px; background: #f7f9fa;
+  border-left: 3px solid var(--destaque); border-radius: 0 8px 8px 0;
+  font-size: 13.5px; color: var(--tinta-suave); min-height: 20px;
+}
+.explicacao b { color: var(--tinta); }
+
+/* ---------- Desenho do braço ---------- */
+.area-desenho { display: flex; gap: 26px; flex-wrap: wrap; align-items: flex-start; }
+.desenho-bloco { display: flex; flex-direction: column; gap: 8px; }
+.desenho-titulo { font-size: 15px; font-weight: 700; }
+.desenho-titulo span { font-weight: 400; color: var(--tinta-suave); font-size: 13px; }
+
+svg.braco { display: block; background: var(--papel); }
+svg.braco text { font-family: system-ui, "Segoe UI", sans-serif; }
+
+.desenho-acoes { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.nota-omitida {
+  font-size: 11.5px; color: var(--alerta); background: var(--alerta-cl);
+  padding: 2px 8px; border-radius: 20px; font-weight: 600;
+}
+.baixo-trocado {
+  font-size: 12px; color: #145c39; background: #d6ece0;
+  padding: 1px 7px; border-radius: 10px; font-weight: 600;
+}
+
+/* Filtro "mostrar pelo baixo" na faixa de variações */
+.filtro-baixo {
+  display: flex; gap: 6px; flex-wrap: wrap; align-items: center;
+  margin: 10px 0 14px; font-size: 12px; color: var(--tinta-suave);
+}
+.filtro-baixo span { font-weight: 600; }
+.filtro-baixo button {
+  font-size: 11.5px; padding: 3px 9px; border-radius: 6px;
+  border: 1px solid var(--linha); background: #fbfcfd;
+  color: var(--tinta); cursor: pointer;
+}
+.filtro-baixo button:hover { border-color: var(--destaque); }
+.filtro-baixo button.ativo {
+  background: var(--destaque); border-color: #145c39; color: #fff;
+}
+.baixo-da-posicao { font-weight: 600; }
+.baixo-da-posicao.inversao { color: #a86a12; }
+
+/* Formas sem a fundamental (o A7 na 2a casa: 2-0-2-2).
+   Nao sao erro: e como o cavaco toca no samba, com o baixo no
+   violao ou no surdo. Mas precisam estar avisadas e distinguiveis. */
+.aviso-sem-fundamental {
+  margin-top: 10px; padding: 9px 12px; border-radius: 8px;
+  background: var(--alerta-cl); border-left: 3px solid var(--alerta);
+  font-size: 12.5px; line-height: 1.5; color: #4a3410;
+}
+.variacao.sem-fundamental { border-style: dashed; border-color: #d3a860; }
+
+/* Rotulo da forma em cada passo: baixo + casas.
+   Sem isto seis A7 repetidos ficavam indistinguiveis na tela. */
+.forma-do-passo {
+  font-size: 10.5px; color: var(--tinta-suave);
+  background: #f2f5f7; border-radius: 6px;
+  padding: 1px 6px; white-space: nowrap;
+}
+
+/* Botao "repetir" no cartao da sequencia */
+.repetir-acorde {
+  font-size: 11px; padding: 3px 8px; border-radius: 6px;
+  border: 1px solid var(--linha); background: #fbfcfd;
+  color: var(--tinta-suave); cursor: pointer; white-space: nowrap;
+}
+.repetir-acorde:hover { border-color: var(--destaque); color: var(--destaque); }
+
+/* Painel de baixos do cartão da sequência (botão "⇄ tipo").
+   Cada opção é o MESMO acorde com outro baixo; o papel (fundamental,
+   terça, quinta, sétima) e as casas da forma preferida vêm em letra
+   menor embaixo do nome. Os baixos de passagem (nota fora do acorde)
+   ficam numa segunda fila, tracejada, para não se confundirem. */
+.opcao-baixo {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 1px;
+  padding: 5px 10px;
+}
+.opcao-baixo b { font-size: 13px; }
+.papel-do-baixo { font-size: 10.5px; color: var(--tinta-suave); font-weight: 400; }
+.opcao-tipo.atual .papel-do-baixo { color: #d6ece0; }
+.titulo-passagem { margin-top: 6px; width: 100%; }
+.opcao-passagem { font-size: 11.5px; border-style: dashed; }
+
+/* Baixo de passagem: a nota do baixo NAO pertence ao acorde.
+   O desenho mostra o acorde; o baixo fica com o violao/surdo. */
+.baixo-passagem {
+  font-size: 12px; color: #4a3410; background: var(--alerta-cl);
+  padding: 1px 7px; border-radius: 10px; font-weight: 600;
+}
+
+/* ---------- Faixa de variações ---------- */
+.variacoes {
+  margin-top: 18px; padding-top: 16px; border-top: 1px dashed var(--linha);
+}
+.variacoes h3 { font-size: 13px; margin: 0 0 4px; }
+.variacoes p.dica { font-size: 12.5px; color: var(--tinta-suave); margin: 0 0 14px; }
+.lista-variacoes { display: flex; gap: 14px; flex-wrap: wrap; }
+
+.variacao {
+  border: 1px solid var(--linha); border-radius: 10px; padding: 9px;
+  background: #fbfcfd; cursor: pointer; text-align: center;
+  transition: border-color .12s, background .12s;
+}
+.variacao:hover { border-color: var(--destaque); background: var(--destaque-cl); }
+.variacao.escolhida { border-color: var(--destaque); border-width: 2px; background: var(--destaque-cl); }
+.variacao .rotulo { font-size: 11.5px; color: var(--tinta-suave); margin-top: 4px; }
+.variacao .casas { font-size: 11px; color: var(--tinta-suave); font-variant-numeric: tabular-nums; }
+
+/* ---------- Rodapé / avisos ---------- */
+.aviso-audio {
+  font-size: 12.5px; color: var(--alerta); background: var(--alerta-cl);
+  border: 1px solid #f0dcb8; border-radius: 8px; padding: 9px 13px; margin-top: 12px;
+}
+.rodape { font-size: 12.5px; color: var(--tinta-suave); text-align: center; padding: 10px; }
+.rodape a { color: var(--destaque); }
+
+.escondido { display: none !important; }
+
+/* ============================================================
+   VERSAO DE CELULAR (telas ate 700px de largura)
+   ------------------------------------------------------------
+   O site foi feito para computador, mas este bloco o adapta ao
+   telefone: menos borda, campos empilhados em vez de lado a lado,
+   botoes largos para o dedo, e nada estourando a tela.
+   So vale em tela pequena; no computador nada aqui muda.
+   ============================================================ */
+@media (max-width: 700px) {
+  header.topo { padding: 14px 16px; }
+  header.topo .miolo { gap: 8px; }
+  header.topo h1 { font-size: 18px; }
+  main { padding: 16px 14px 48px; }
+  .cartao { padding: 16px 14px; margin-bottom: 14px; }
+
+  /* Campos de escolha empilhados, cada um na sua linha. */
+  .linha-escolha, .linha-digitar {
+    flex-direction: column; align-items: stretch; gap: 12px;
+  }
+  .campo, .campo-resultado, .campo-largo { width: 100%; min-width: 0; }
+  /* 16px evita o zoom automatico do iPhone ao tocar no campo. */
+  select, input[type=text] { width: 100%; min-width: 0; font-size: 16px; }
+  .linha-escolha button, .linha-digitar button { width: 100%; padding: 12px 14px; }
+  .nota-tom { max-width: none; align-self: stretch; }
+  .previa { width: 100%; justify-content: center; }
+
+  /* Bolhas: continuam nos tres tamanhos, mas mais juntas para
+     caberem duas por linha sem estourar a tela. */
+  .bolhas { gap: 12px; justify-content: center; }
+  .bolha-envolve { width: auto; min-width: 0; }
+  .legenda-niveis { gap: 12px; }
+
+  /* Sequencia: cartoes um pouco mais compactos. */
+  .sequencia { gap: 8px; }
+  .passo { padding: 8px 26px 8px 11px; min-width: 72px; }
+  .passo .nome { font-size: 16px; }
+  .acoes-sequencia button { flex: 1 1 auto; }
+
+  /* Desenhos e faixas: nada pode passar da largura da tela. */
+  svg { max-width: 100%; height: auto; }
+  .desenho-bloco, .area-desenho { max-width: 100%; }
+  .lista-variacoes { gap: 10px; }
+  .painel-tipos { gap: 5px; }
+  .filtro-baixo { gap: 5px; }
+}
