@@ -1029,15 +1029,32 @@
      velocidade (BPM) é outro. Cada acorde soa por N compassos. O som
      é o sintetizado do som.js, agora palhetado no tempo do ritmo.
      ============================================================ */
-  function ritmosDoCompasso() {
-    const n = Number($('selCompasso').value);
-    return Object.keys(Som.RITMOS).filter(k => Som.RITMOS[k].compasso[0] === n);
+  function montarRitmos() {
+    /* TODOS os ritmos aparecem sempre, agrupados pelo compasso nativo.
+       Antes a lista era FILTRADA pelo compasso escolhido: em 4/4 so
+       apareciam bossa e balada, e o samba "sumia" - foi o que o usuario
+       viu. Agora escolher o ritmo ajusta o compasso automaticamente
+       (e o compasso continua editavel: o padrao se repete na barra). */
+    const grupos = { 2: [], 3: [], 4: [] };
+    Object.keys(Som.RITMOS).forEach(k => {
+      const r = Som.RITMOS[k];
+      (grupos[r.compasso[0]] || grupos[2]).push(
+        '<option value="' + k + '">' + r.nome + '</option>');
+    });
+    const atual = $('selRitmo').value || 'samba';
+    $('selRitmo').innerHTML =
+      '<optgroup label="2/4 (samba, choro, maxixe...)">' + grupos[2].join('') + '</optgroup>' +
+      '<optgroup label="3/4 (valsa)">' + grupos[3].join('') + '</optgroup>' +
+      '<optgroup label="4/4">' + grupos[4].join('') + '</optgroup>';
+    $('selRitmo').value = Som.RITMOS[atual] ? atual : 'samba';
+    atualizarDicaRitmo();
   }
 
-  function montarRitmos() {
-    const chaves = ritmosDoCompasso();
-    $('selRitmo').innerHTML = chaves.map(k =>
-      '<option value="' + k + '">' + Som.RITMOS[k].nome + '</option>').join('');
+  /* Escolheu o ritmo: o compasso vai para o nativo dele (samba->2/4,
+     valsa->3/4, bossa->4/4). O usuario ainda pode mudar o compasso. */
+  function aplicarCompassoDoRitmo() {
+    const r = Som.RITMOS[$('selRitmo').value];
+    if (r) $('selCompasso').value = String(r.compasso[0]);
     atualizarDicaRitmo();
   }
 
@@ -1088,8 +1105,8 @@
     montarMenus();
     atualizarPrevia();
     montarRitmos();
-    $('selCompasso').addEventListener('change', montarRitmos);
-    $('selRitmo').addEventListener('change', atualizarDicaRitmo);
+    $('selCompasso').addEventListener('change', atualizarDicaRitmo);
+    $('selRitmo').addEventListener('change', aplicarCompassoDoRitmo);
     $('selBarsPorAcorde').addEventListener('change', atualizarDicaRitmo);
     $('btnTocarSequencia').addEventListener('click', () => {
       if ($('btnTocarSequencia').classList.contains('tocando')) Som.parar();

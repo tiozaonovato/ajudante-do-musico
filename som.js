@@ -199,6 +199,75 @@ const Som = (function () {
         { p: 7, dir: 'c', cordas: 'agudas', peso: 0.55 }
       ]
     },
+    'samba-enredo': {
+      nome: 'Samba-enredo', compasso: [2, 4], confirmar: true,
+      descricao: 'Samba de desfile: palhetada continua em semicolcheias, com golpes fantasma entre os fortes. Aproximacao - confirme de ouvido.',
+      passos: [
+        { p: 0, dir: 'b', cordas: 'todas',  peso: 1.0 },
+        { p: 2, dir: 'b', cordas: 'todas',  peso: 0.45 },
+        { p: 3, dir: 'c', cordas: 'agudas', peso: 0.55 },
+        { p: 4, dir: 'b', cordas: 'todas',  peso: 0.45 },
+        { p: 5, dir: 'c', cordas: 'agudas', peso: 0.55 },
+        { p: 6, dir: 'b', cordas: 'todas',  peso: 0.85 }
+      ]
+    },
+    'partido-alto': {
+      nome: 'Partido-alto', compasso: [2, 4], confirmar: true,
+      descricao: 'O samba do morro: sincope forte no contratempo do primeiro tempo, resposta no segundo. Aproximacao - confirme de ouvido.',
+      passos: [
+        { p: 0, dir: 'b', cordas: 'todas',  peso: 1.0 },
+        { p: 3, dir: 'b', cordas: 'todas',  peso: 0.85 },
+        { p: 4, dir: 'c', cordas: 'agudas', peso: 0.5 },
+        { p: 5, dir: 'b', cordas: 'todas',  peso: 0.6 },
+        { p: 6, dir: 'b', cordas: 'todas',  peso: 0.9 },
+        { p: 7, dir: 'c', cordas: 'agudas', peso: 0.55 }
+      ]
+    },
+    choro: {
+      nome: 'Choro (chorinho)', compasso: [2, 4], confirmar: true,
+      descricao: 'Choro e 2/4 (binario), nao 3/4: semicolcheias constantes alternando baixo/cima, como em Doce de Coco e Pedacinhos do Ceu. Aproximacao.',
+      passos: [
+        { p: 0, dir: 'b', cordas: 'todas',  peso: 1.0 },
+        { p: 1, dir: 'c', cordas: 'agudas', peso: 0.4 },
+        { p: 2, dir: 'b', cordas: 'todas',  peso: 0.65 },
+        { p: 3, dir: 'c', cordas: 'agudas', peso: 0.4 },
+        { p: 4, dir: 'b', cordas: 'todas',  peso: 0.85 },
+        { p: 5, dir: 'c', cordas: 'agudas', peso: 0.4 },
+        { p: 6, dir: 'b', cordas: 'todas',  peso: 0.65 },
+        { p: 7, dir: 'c', cordas: 'agudas', peso: 0.45 }
+      ]
+    },
+    maxixe: {
+      nome: 'Maxixe', compasso: [2, 4], confirmar: true,
+      descricao: 'O tango brasileiro: celula da habanera (pontilhada + semicolcheia + duas colcheias), tempero afro-brasileiro. Aproximacao.',
+      passos: [
+        { p: 0, dir: 'b', cordas: 'todas',  peso: 1.0 },
+        { p: 3, dir: 'b', cordas: 'todas',  peso: 0.8 },
+        { p: 4, dir: 'b', cordas: 'todas',  peso: 0.85 },
+        { p: 6, dir: 'c', cordas: 'agudas', peso: 0.55 }
+      ]
+    },
+    forro: {
+      nome: 'Forró (baião/xote)', compasso: [2, 4], confirmar: true,
+      descricao: 'Celula do baião: grave pontilhado, grave curto, acorde no tempo, volta no contratempo. No cavaco e adaptacao - confirme de ouvido.',
+      passos: [
+        { p: 0, dir: 'b', cordas: 'graves', peso: 1.0 },
+        { p: 3, dir: 'b', cordas: 'graves', peso: 0.75 },
+        { p: 4, dir: 'b', cordas: 'todas',  peso: 0.85 },
+        { p: 6, dir: 'c', cordas: 'agudas', peso: 0.5 }
+      ]
+    },
+    ijexa: {
+      nome: 'Ijexá (afoxé)', compasso: [2, 4], confirmar: true,
+      descricao: 'Ritmo afro-brasileiro do afoxé (Filhos de Gandhi): clave sincopada, grave no tempo e resposta no contratempo. Aproximacao.',
+      passos: [
+        { p: 0, dir: 'b', cordas: 'graves', peso: 1.0 },
+        { p: 3, dir: 'b', cordas: 'todas',  peso: 0.8 },
+        { p: 4, dir: 'c', cordas: 'agudas', peso: 0.5 },
+        { p: 6, dir: 'b', cordas: 'todas',  peso: 0.85 },
+        { p: 7, dir: 'c', cordas: 'agudas', peso: 0.5 }
+      ]
+    },
     marcha: {
       nome: 'Marcha / 2x4 simples', compasso: [2, 4], confirmar: false,
       descricao: 'Baixo no tempo, volta no contratempo. Direto, sem sincope.',
@@ -340,11 +409,18 @@ const Som = (function () {
     passos.forEach((passo, i) => {
       for (let b = 0; b < barsPorAcorde; b++) {
         const base = inicio + (i * barsPorAcorde + b) * barDur;
-        ritmo.passos.forEach(ev => {
-          // So toca o evento se o passo cabe neste compasso.
-          if (ev.p >= nPassos) return;
-          palhetada(ac, seqSaida, passo.notas, base + ev.p * passoDur, ev.dir, ev.cordas, ev.peso);
-        });
+        /* O padrao tem o tamanho do compasso NATIVO do ritmo. Se o
+           usuario forcara outro compasso (ex.: samba em 3/4), o padrao
+           se repete em blocos ate preencher a barra - melhor que
+           silenciar o tempo extra. */
+        const padraoLen = ritmo.compasso[0] * 4;
+        for (let off = 0; off < nPassos; off += padraoLen) {
+          ritmo.passos.forEach(ev => {
+            const p = off + ev.p;
+            if (p >= nPassos) return;
+            palhetada(ac, seqSaida, passo.notas, base + p * passoDur, ev.dir, ev.cordas, ev.peso);
+          });
+        }
       }
       // Destaque visual do acorde que esta soando.
       seqTimers.push(setTimeout(() => { if (o.aoAcorde) o.aoAcorde(i); },
