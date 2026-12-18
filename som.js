@@ -177,26 +177,21 @@ const Som = (function () {
 
   const RITMOS = {
     samba: {
-      nome: 'Samba (quadrado)', compasso: [2, 4], confirmar: true,
-      descricao: 'Batida quadrada de cavaquinho, sincopada. Aproximacao — confirme de ouvido.',
+      nome: 'Samba', compasso: [2, 4], confirmar: true,
+      descricao: 'Samba imitando o tamborim (teleco-teco): golpes curtos e secos, num ciclo de 2 compassos que atravessa os acordes, como o tamborim de verdade.',
+      /* O desenho classico do tamborim (teleco-teco), em ciclo de
+         2 compassos de 2/4 (16 semicolcheias):
+           compasso 1: X . . X . . X .   (tempos 1, 'a' do 1, 'e' do 2)
+           compasso 2: . . X . X . . .
+         O cavaco imita com golpes CURTOS e abafados (decay 0.14s),
+         nao acordes longos. O ciclo corre continuo pela sequencia. */
+      ciclo: 16, decay: 0.14,
       passos: [
-        { p: 0, dir: 'b', cordas: 'todas',  peso: 1.0 },
-        { p: 3, dir: 'b', cordas: 'todas',  peso: 0.8 },
-        { p: 4, dir: 'c', cordas: 'agudas', peso: 0.55 },
-        { p: 6, dir: 'b', cordas: 'todas',  peso: 0.85 },
-        { p: 7, dir: 'c', cordas: 'agudas', peso: 0.55 }
-      ]
-    },
-    pagode: {
-      nome: 'Pagode', compasso: [2, 4], confirmar: true,
-      descricao: 'Primo do samba, com mais palhetadas de volta. Aproximacao — confirme de ouvido.',
-      passos: [
-        { p: 0, dir: 'b', cordas: 'todas',  peso: 1.0 },
-        { p: 2, dir: 'c', cordas: 'agudas', peso: 0.5 },
-        { p: 3, dir: 'b', cordas: 'todas',  peso: 0.8 },
-        { p: 4, dir: 'c', cordas: 'agudas', peso: 0.55 },
-        { p: 6, dir: 'b', cordas: 'todas',  peso: 0.85 },
-        { p: 7, dir: 'c', cordas: 'agudas', peso: 0.55 }
+        { p: 0,  dir: 'b', cordas: 'todas', peso: 1.0 },
+        { p: 3,  dir: 'b', cordas: 'todas', peso: 0.8 },
+        { p: 6,  dir: 'b', cordas: 'todas', peso: 0.85 },
+        { p: 10, dir: 'b', cordas: 'todas', peso: 0.8 },
+        { p: 12, dir: 'b', cordas: 'todas', peso: 0.9 }
       ]
     },
     'samba-enredo': {
@@ -209,18 +204,6 @@ const Som = (function () {
         { p: 4, dir: 'b', cordas: 'todas',  peso: 0.45 },
         { p: 5, dir: 'c', cordas: 'agudas', peso: 0.55 },
         { p: 6, dir: 'b', cordas: 'todas',  peso: 0.85 }
-      ]
-    },
-    'partido-alto': {
-      nome: 'Partido-alto', compasso: [2, 4], confirmar: true,
-      descricao: 'O samba do morro: sincope forte no contratempo do primeiro tempo, resposta no segundo. Aproximacao - confirme de ouvido.',
-      passos: [
-        { p: 0, dir: 'b', cordas: 'todas',  peso: 1.0 },
-        { p: 3, dir: 'b', cordas: 'todas',  peso: 0.85 },
-        { p: 4, dir: 'c', cordas: 'agudas', peso: 0.5 },
-        { p: 5, dir: 'b', cordas: 'todas',  peso: 0.6 },
-        { p: 6, dir: 'b', cordas: 'todas',  peso: 0.9 },
-        { p: 7, dir: 'c', cordas: 'agudas', peso: 0.55 }
       ]
     },
     choro: {
@@ -330,7 +313,10 @@ const Som = (function () {
   /* Uma palhetada: as notas entram escalonadas na direcao do golpe.
      Para baixo = grave->agudo; para cima = agudo->grave. O escalonamento
      curto (12ms) da a sensacao de palhetada, nao de dedilhado. */
-  function palhetada(ac, saida, notas, quando, dir, grupo, peso) {
+  function palhetada(ac, saida, notas, quando, dir, grupo, peso, decay) {
+    // dur = quanto tempo a corda soa. Curto (0.14) = abafado, seco,
+    // imitando tamborim; longo (0.55) = acorde que canta.
+    const dur = decay || 0.55;
     let cordas = (CORDAS[grupo] || CORDAS.todas).filter(c => notas[c] !== null && notas[c] !== undefined);
     if (!cordas.length) return;
     if (dir === 'c') cordas = cordas.slice().reverse();
@@ -348,18 +334,18 @@ const Som = (function () {
       osc2.frequency.value = freq * 2.005;
       filtro.type = 'lowpass';
       filtro.frequency.setValueAtTime(4200, t);
-      filtro.frequency.exponentialRampToValueAtTime(900, t + 0.5);
+      filtro.frequency.exponentialRampToValueAtTime(900, t + dur * 0.9);
       const g2 = ac.createGain();
       g2.gain.value = 0.12;
       const vol = 0.30 * (peso || 1);
       g.gain.setValueAtTime(0, t);
       g.gain.linearRampToValueAtTime(vol, t + 0.006);
-      g.gain.exponentialRampToValueAtTime(0.0008, t + 0.55);
+      g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
       osc.connect(g);
       osc2.connect(g2); g2.connect(g);
       g.connect(filtro); filtro.connect(saida);
       osc.start(t); osc2.start(t);
-      osc.stop(t + 0.6); osc2.stop(t + 0.6);
+      osc.stop(t + dur + 0.05); osc2.stop(t + dur + 0.05);
       seqNos.push(osc, osc2);
     });
   }
@@ -406,22 +392,23 @@ const Som = (function () {
     seqAoParar = o.aoParar || null;
     const inicio = ac.currentTime + 0.08;
 
+    /* O ciclo do ritmo (tamborim = 16 passos = 2 compassos de 2/4)
+       corre CONTINUO por toda a sequencia, como o tamborim de verdade:
+       nao recomeca a cada acorde nem a cada compasso. Cada golpe usa
+       as notas do acorde que esta soando naquele passo. */
+    const padraoLen = ritmo.ciclo || (ritmo.compasso[0] * 4);
+    const passosPorAcorde = barsPorAcorde * nPassos;
+    const totalPassos = passos.length * passosPorAcorde;
+    for (let off = 0; off < totalPassos; off += padraoLen) {
+      ritmo.passos.forEach(ev => {
+        const p = off + ev.p;
+        if (p >= totalPassos) return;
+        const i = Math.floor(p / passosPorAcorde);
+        palhetada(ac, seqSaida, passos[i].notas, inicio + p * passoDur,
+                  ev.dir, ev.cordas, ev.peso, ritmo.decay);
+      });
+    }
     passos.forEach((passo, i) => {
-      for (let b = 0; b < barsPorAcorde; b++) {
-        const base = inicio + (i * barsPorAcorde + b) * barDur;
-        /* O padrao tem o tamanho do compasso NATIVO do ritmo. Se o
-           usuario forcara outro compasso (ex.: samba em 3/4), o padrao
-           se repete em blocos ate preencher a barra - melhor que
-           silenciar o tempo extra. */
-        const padraoLen = ritmo.compasso[0] * 4;
-        for (let off = 0; off < nPassos; off += padraoLen) {
-          ritmo.passos.forEach(ev => {
-            const p = off + ev.p;
-            if (p >= nPassos) return;
-            palhetada(ac, seqSaida, passo.notas, base + p * passoDur, ev.dir, ev.cordas, ev.peso);
-          });
-        }
-      }
       // Destaque visual do acorde que esta soando.
       seqTimers.push(setTimeout(() => { if (o.aoAcorde) o.aoAcorde(i); },
         Math.max(0, (inicio + i * barsPorAcorde * barDur - ac.currentTime) * 1000)));
