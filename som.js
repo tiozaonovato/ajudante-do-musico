@@ -177,21 +177,27 @@ const Som = (function () {
 
   const RITMOS = {
     samba: {
-      nome: 'Samba', compasso: [2, 4], confirmar: true,
-      descricao: 'Samba imitando o tamborim (teleco-teco): golpes curtos e secos, num ciclo de 2 compassos que atravessa os acordes, como o tamborim de verdade.',
-      /* O desenho classico do tamborim (teleco-teco), em ciclo de
-         2 compassos de 2/4 (16 semicolcheias):
-           compasso 1: X . . X . . X .   (tempos 1, 'a' do 1, 'e' do 2)
-           compasso 2: . . X . X . . .
-         O cavaco imita com golpes CURTOS e abafados (decay 0.14s),
-         nao acordes longos. O ciclo corre continuo pela sequencia. */
-      ciclo: 16, decay: 0.14,
+      nome: 'Samba', compasso: [2, 4], confirmar: false,
+      descricao: 'Batida do video do Rodrigo Cordeiro: 2 palhetadas por compasso, cada uma ↓↑↓↑ com a ultima seta PRETA = abafada (mao encosta nas cordas, chick percussivo).',
+      /* Fonte: youtube.com/shorts/V1SVmiakuJ4 (Rodrigo Cordeiro),
+         "2 palhetadas de samba e pagode no cavaquinho". A faixa de
+         setas do video, lida na tela ampliada:
+           ↓ ↑ ↓ ↑(preta)  ↓ ↑ ↓ ↑(preta)
+         8 semicolcheias = um compasso de 2/4. A seta preta NAO e
+         silencio: e golpe ABAFADO de proposito — a mão que abafa
+         transforma o acorde num chick curto e seco. Por isso o
+         evento tem abafado:true (dur 0.07s, volume menor), nao
+         ausencia de evento. */
+      ciclo: 8, decay: 0.3,
       passos: [
-        { p: 0,  dir: 'b', cordas: 'todas', peso: 1.0 },
-        { p: 3,  dir: 'b', cordas: 'todas', peso: 0.8 },
-        { p: 6,  dir: 'b', cordas: 'todas', peso: 0.85 },
-        { p: 10, dir: 'b', cordas: 'todas', peso: 0.8 },
-        { p: 12, dir: 'b', cordas: 'todas', peso: 0.9 }
+        { p: 0, dir: 'b', cordas: 'todas', peso: 1.0 },
+        { p: 1, dir: 'c', cordas: 'todas', peso: 0.7 },
+        { p: 2, dir: 'b', cordas: 'todas', peso: 0.85 },
+        { p: 3, dir: 'c', cordas: 'todas', peso: 0.5, abafado: true },
+        { p: 4, dir: 'b', cordas: 'todas', peso: 0.95 },
+        { p: 5, dir: 'c', cordas: 'todas', peso: 0.7 },
+        { p: 6, dir: 'b', cordas: 'todas', peso: 0.85 },
+        { p: 7, dir: 'c', cordas: 'todas', peso: 0.5, abafado: true }
       ]
     },
     'samba-enredo': {
@@ -313,10 +319,12 @@ const Som = (function () {
   /* Uma palhetada: as notas entram escalonadas na direcao do golpe.
      Para baixo = grave->agudo; para cima = agudo->grave. O escalonamento
      curto (12ms) da a sensacao de palhetada, nao de dedilhado. */
-  function palhetada(ac, saida, notas, quando, dir, grupo, peso, decay) {
-    // dur = quanto tempo a corda soa. Curto (0.14) = abafado, seco,
-    // imitando tamborim; longo (0.55) = acorde que canta.
-    const dur = decay || 0.55;
+  function palhetada(ac, saida, notas, quando, dir, grupo, peso, decay, abafado) {
+    // dur = quanto tempo a corda soa. ABAFADO = a mao encosta nas
+    // cordas durante o golpe: chick percussivo curtissimo (0.07s) e
+    // mais baixo — e a seta PRETA da batida do video. Normal = 0.3s
+    // no samba (seco, mas soando) ou 0.55s nos ritmos que cantam.
+    const dur = abafado ? 0.07 : (decay || 0.55);
     let cordas = (CORDAS[grupo] || CORDAS.todas).filter(c => notas[c] !== null && notas[c] !== undefined);
     if (!cordas.length) return;
     if (dir === 'c') cordas = cordas.slice().reverse();
@@ -337,7 +345,7 @@ const Som = (function () {
       filtro.frequency.exponentialRampToValueAtTime(900, t + dur * 0.9);
       const g2 = ac.createGain();
       g2.gain.value = 0.12;
-      const vol = 0.30 * (peso || 1);
+      const vol = 0.30 * (peso || 1) * (abafado ? 0.45 : 1);
       g.gain.setValueAtTime(0, t);
       g.gain.linearRampToValueAtTime(vol, t + 0.006);
       g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
@@ -405,7 +413,7 @@ const Som = (function () {
         if (p >= totalPassos) return;
         const i = Math.floor(p / passosPorAcorde);
         palhetada(ac, seqSaida, passos[i].notas, inicio + p * passoDur,
-                  ev.dir, ev.cordas, ev.peso, ritmo.decay);
+                  ev.dir, ev.cordas, ev.peso, ritmo.decay, ev.abafado);
       });
     }
     passos.forEach((passo, i) => {
