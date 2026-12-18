@@ -35,6 +35,16 @@
        a escolha apontaria para outra posicao. As casas sao a identidade
        da forma: nao mudam com filtro nem com ordem. */
     mostrarVariacoes: false,
+    /* MEMORIA DA ULTIMA VERSAO DE CADA ACORDE.
+       Pedido do usuario: se ele deixou o Am como Am/E (ou Am7), o
+       proximo Am que entrar — pela bolha ou digitando — ja nasce igual,
+       sem precisar cacar de novo. Se o ultimo Am era simples, o proximo
+       vem simples. A chave e a nota+tipo PEDIDOS (ex.: '9|m' = Am), nao
+       o resultado: trocar o baixo/forma de um cartao Am atualiza a
+       memoria do Am, e o proximo Am pedido nasce igual.
+       Cada passo continua guardando as PROPRIAS casas (a memoria so
+       decide como um passo NOVO nasce; nunca reescreve os existentes). */
+    memoria: {},
     verTodas: false,      // botão "ver mais"
     /* Quantas bolhas aparecem antes do "ver mais".
        Era 8, mas isso escondia caminhos certos: cada nota ocupa varias
@@ -714,23 +724,77 @@
   }
 
   // Acrescenta um acorde à sequência (ou começa uma, se estiver vazia).
+  /* Chave da memoria: a nota+tipo PEDIDOS. '9|m' = La menor, venha ele
+     de bolha, de menu ou digitado (Am, La menor, Am7(5-) normalizado...).
+     Usar indice+tipo (e nao o texto) faz Am e Am digitado por outro nome
+     enharmonico cairem na mesma memoria — sao o mesmo acorde. */
+  function chaveDoAcorde(a) {
+    return a.indice + '|' + a.tipo;
+  }
+
+  /* Guarda a versao ATUAL deste passo como a ultima daquele acorde.
+     Chamada ao entrar e sempre que o usuario edita (baixo, forma, repetir). */
+  function guardarMemoria(passo) {
+    if (!passo) return;
+    const chave = passo.chave || chaveDoAcorde(passo);
+    estado.memoria[chave] = {
+      nome: passo.nome,
+      baixo: passo.baixo,
+      baixoDePassagem: passo.baixoDePassagem,
+      casas: passo.casas ? passo.casas.slice() : undefined
+    };
+  }
+
+  /* Aviso discreto de que a memoria foi usada, para a pessoa entender
+     por que o acorde entrou diferente do nome que ela clicou. */
+  function notaLembrado(res) {
+    if (!res.lembrado) return '';
+    return ' <span class="nota-lembrado">↺ Lembrei da última versão: você tinha deixado o ' +
+      res.nomePedido + ' como <b>' + res.passo.nome + '</b>. Clique no cartão se quiser outro.</span>';
+  }
+
+  // Acrescenta um acorde à sequência, lembrando a última versão dele.
   function usarAcorde(a) {
-    estado.sequencia.push({
-      nome: a.nome, indice: a.indice, tipo: a.tipo,
-      grau: Harmonia.grauDoAcorde(estado.tonica, estado.modo, a.indice) || 'fora',
-      baixo: a.baixo,
+    const chave = chaveDoAcorde(a);
+    const nomePedido = a.nome;
+    let final = a;
+    let lembrado = false;
+    /* So aplicamos a memoria quando o pedido NAO traz um baixo explicito.
+       Digitar "Am/E" e uma escolha clara: manda, e atualiza a memoria.
+       Clicar a bolha "Am" (sem baixo) reproduz a ultima versao do Am. */
+    const pediuBaixo = a.baixo !== undefined && a.baixo !== null;
+    const mem = estado.memoria[chave];
+    if (!pediuBaixo && mem) {
+      const r = Harmonia.analisarAcorde(mem.nome);
+      if (r.ok) {
+        final = {
+          nome: r.nome, indice: r.indice, tipo: r.tipo,
+          baixo: r.baixo, baixoDePassagem: r.baixoDePassagem,
+          casas: mem.casas ? mem.casas.slice() : undefined
+        };
+        lembrado = final.nome !== nomePedido;
+      }
+    }
+    const passo = {
+      nome: final.nome, indice: final.indice, tipo: final.tipo,
+      grau: Harmonia.grauDoAcorde(estado.tonica, estado.modo, final.indice) || 'fora',
+      baixo: final.baixo,
       // Marca de baixo de passagem (A7/F): o Fa nao pertence ao A7.
-      // Sem isto a tela perderia o aviso ao entrar na sequencia.
-      baixoDePassagem: a.baixoDePassagem,
+      baixoDePassagem: final.baixoDePassagem,
       // A forma deste passo, guardada aqui e nao num mapa por nome.
-      casas: a.casas ? a.casas.slice() : undefined
-    });
+      casas: final.casas ? final.casas.slice() : undefined,
+      // De qual acorde-pedido este passo nasceu (para atualizar a memoria).
+      chave: chave
+    };
+    estado.sequencia.push(passo);
+    guardarMemoria(passo);
     estado.selecionado = estado.sequencia.length - 1;
     estado.mostrarVariacoes = false;
     estado.tiposAbertos = null;
     estado.filtroBaixo = null;
     $('tituloEscolha').textContent = 'Escolher o próximo acorde';
     pintarTudo();
+    return { passo: passo, lembrado: lembrado, nomePedido: nomePedido };
   }
 
   /* SELECIONAR UM PASSO (o cartão verde)
@@ -805,10 +869,12 @@
       nome: forma.nome, indice: a.indice, tipo: a.tipo,
       grau: a.grau, baixo: forma.baixo,
       baixoDePassagem: forma.baixoDePassagem,
-      casas: forma.casas
+      casas: forma.casas,
+      chave: a.chave || chaveDoAcorde(a)
     };
 
     estado.sequencia.push(novo);
+    guardarMemoria(novo);
     estado.selecionado = estado.sequencia.length - 1;
     estado.mostrarVariacoes = true;   // abre direto para escolher o baixo
     estado.tiposAbertos = null;
@@ -861,6 +927,7 @@
       (ehPassagem ? 'baixo de passagem (nota fora do acorde).'
         : (a.baixo === undefined ? 'posição fundamental.'
           : 'baixo em ' + nomeBaixoPT(a) + '.')), 'ok');
+    guardarMemoria(a);
     pintarTudo();
   }
 
@@ -880,8 +947,8 @@
 
   function adicionarDosMenus() {
     const a = acordeDosMenus();
-    usarAcorde(a);
-    avisar('<b>' + a.nome + '</b> entrou na sequência.', 'ok');
+    const res = usarAcorde(a);
+    avisar('<b>' + res.passo.nome + '</b> entrou na sequência.' + notaLembrado(res), 'ok');
   }
 
   function adicionarDigitado() {
@@ -900,10 +967,13 @@
     if (r.baixo !== undefined && r.baixo !== null) {
       $('preVisualizacao').textContent = r.nome;
     }
-    const textoBaixo = (r.baixo !== undefined && r.baixo !== null)
-      ? ' (baixo em ' + nomeBaixoPT(r) + ')' : '';
-    avisar('Entendi <b>' + r.nome + '</b>' + textoBaixo + '. Adicionado à sequência.', 'ok');
-    usarAcorde(r);
+    const res = usarAcorde(r);
+    const p = res.passo;
+    // A prévia mostra o que REALMENTE entrou (pode ser a versão lembrada).
+    $('preVisualizacao').textContent = p.nome;
+    const textoBaixo = (p.baixo !== undefined && p.baixo !== null)
+      ? ' (baixo em ' + nomeBaixoPT(p) + ')' : '';
+    avisar('Entendi <b>' + p.nome + '</b>' + textoBaixo + '. Adicionado à sequência.' + notaLembrado(res), 'ok');
     $('txtAcorde').value = '';
   }
 
@@ -988,6 +1058,7 @@
 
     $('btnLimpar').addEventListener('click', () => {
       estado.sequencia = [];
+      estado.memoria = {};
       estado.selecionado = null;
       estado.mostrarVariacoes = false;
       estado.tiposAbertos = null;
@@ -1017,16 +1088,16 @@
           indice: s.indice, tipo: op.dataset.escolherTipo,
           nome: Harmonia.montarNome(s.indice, op.dataset.escolherTipo, bemol)
         };
-        usarAcorde(novo);
-        avisar('<b>' + novo.nome + '</b> entrou na sequência.', 'ok');
+        const res = usarAcorde(novo);
+        avisar('<b>' + res.passo.nome + '</b> entrou na sequência.' + notaLembrado(res), 'ok');
         return;
       }
 
       const b = e.target.closest('[data-sugestao]');
       if (!b) return;
       const s = estado.sugestoesAtuais[Number(b.dataset.sugestao)];
-      usarAcorde(s);
-      avisar('<b>' + s.nome + '</b> entrou na sequência.', 'ok');
+      const res = usarAcorde(s);
+      avisar('<b>' + res.passo.nome + '</b> entrou na sequência.' + notaLembrado(res), 'ok');
     });
     $('bolhas').addEventListener('mouseover', e => {
       const b = e.target.closest('[data-sugestao]');
@@ -1120,6 +1191,7 @@
           atual.baixo = info.baixo;
           atual.baixoDePassagem = info.baixoDePassagem;
         }
+        guardarMemoria(atual);
         Som.parar();
         pintarTudo();
       }
