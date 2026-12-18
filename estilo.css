@@ -74,7 +74,7 @@ main {
 .linha-escolha { display: flex; gap: 18px; flex-wrap: wrap; align-items: flex-end; }
 .campo { display: flex; flex-direction: column; gap: 5px; }
 .campo label { font-size: 12.5px; color: var(--tinta-suave); font-weight: 600; }
-select, input[type=text] {
+select, input[type=text], input[type=number] {
   font: inherit; font-size: 15px; padding: 8px 11px;
   border: 1px solid var(--linha); border-radius: 8px;
   background: var(--papel); color: var(--tinta); min-width: 130px;
@@ -171,6 +171,31 @@ button.principal:hover:not(:disabled) { background: #196540; border-color: #1965
 }
 
 .acoes-sequencia { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+
+/* ---------- Tocar a sequencia inteira ----------
+   Compasso (metrica), ritmo (batida) e velocidade sao controles
+   separados, numa faixa abaixo dos botoes da sequencia. */
+.tocar-sequencia {
+  display: flex; gap: 14px; flex-wrap: wrap; align-items: flex-end;
+  margin-top: 16px; padding-top: 14px; border-top: 1px dashed var(--linha);
+}
+.tocar-sequencia input[type=number] { min-width: 90px; width: 110px; }
+/* Enquanto toca, o botao vira "Parar" (vermelho discreto). */
+#btnTocarSequencia.tocando { background: #8c2f2f; border-color: #8c2f2f; }
+#btnTocarSequencia.tocando:hover:not(:disabled) { background: #752626; border-color: #752626; }
+
+/* O cartao que esta soando agora durante a reproducao. */
+.passo.tocando {
+  border-color: var(--destaque); background: var(--destaque-cl);
+  box-shadow: 0 0 0 2px var(--destaque);
+}
+
+/* Selo "a confirmar" nas batidas que sao aproximacao de estilo. */
+.a-confirmar {
+  color: var(--alerta); background: var(--alerta-cl);
+  border: 1px dashed var(--alerta); border-radius: 8px;
+  padding: 0 6px; font-size: 11.5px; font-weight: 600; white-space: nowrap;
+}
 
 /* ---------- Trocar o tipo do acorde (mesma nota) ---------- */
 .trocar-tipo {
@@ -424,7 +449,7 @@ svg.braco text { font-family: system-ui, "Segoe UI", sans-serif; }
   }
   .campo, .campo-resultado, .campo-largo { width: 100%; min-width: 0; }
   /* 16px evita o zoom automatico do iPhone ao tocar no campo. */
-  select, input[type=text] { width: 100%; min-width: 0; font-size: 16px; }
+  select, input[type=text], input[type=number] { width: 100%; min-width: 0; font-size: 16px; }
   .linha-escolha button, .linha-digitar button { width: 100%; padding: 12px 14px; }
   .nota-tom { max-width: none; align-self: stretch; }
   .previa { width: 100%; justify-content: center; }
@@ -440,6 +465,12 @@ svg.braco text { font-family: system-ui, "Segoe UI", sans-serif; }
   .passo { padding: 8px 26px 8px 11px; min-width: 72px; }
   .passo .nome { font-size: 16px; }
   .acoes-sequencia button { flex: 1 1 auto; }
+
+  /* Tocar a sequência: campos empilhados, botão largo para o dedo. */
+  .tocar-sequencia { flex-direction: column; align-items: stretch; gap: 12px; }
+  .tocar-sequencia .campo { width: 100%; }
+  .tocar-sequencia input[type=number] { width: 100%; }
+  #btnTocarSequencia { width: 100%; padding: 12px 14px; }
 
   /* Desenhos e faixas: nada pode passar da largura da tela. */
   svg { max-width: 100%; height: auto; }

@@ -79,6 +79,7 @@ const Som = (function () {
       try { tocando.pause(); } catch (e) {}
       tocando = null;
     }
+    pararSequencia();
   }
 
   async function tocarGravacao(caminho) {
@@ -149,6 +150,215 @@ const Som = (function () {
     return true;
   }
 
+  /* ============================================================
+     TOCAR A SEQUÊNCIA INTEIRA (ritmo + compasso + velocidade)
+     ------------------------------------------------------------
+     Pedido do usuario: um botao "Tocar sequencia" que toque os
+     acordes na batida do cavaquinho, no compasso e ritmo escolhidos.
+
+     Compasso e ritmo sao coisas DIFERENTES:
+       compasso = a metrica (2/4, 3/4, 4/4) — quantos tempos por barra;
+       ritmo    = a batida (samba, bossa, valsa...) — o desenho das
+                  palhetadas dentro dessa barra.
+     A velocidade (BPM) e um terceiro controle, a parte.
+
+     Cada ritmo e uma lista de palhetadas em passos de SEMICOLCHEIA
+     (4 passos por tempo). Cada palhetada diz: o passo, a direcao
+     (b = para baixo, grave->agudo; c = para cima, agudo->grave),
+     quais cordas e o peso (forca). Isto e uma APROXIMACAO das
+     batidas — marcada "confirmar" onde o estilo pede ouvido; nao
+     fingimos que e a transcricao exata de um cavaquinho real.
+
+     O som e sintetico (o mesmo timbre do ouvir individual, agora
+     com direcao e peso de palhetada). Gravacoes reais continuam
+     valendo no ouvir de um acorde so; na batida usamos o sintetico
+     para poder palhetar no tempo certo.
+     ============================================================ */
+
+  const RITMOS = {
+    samba: {
+      nome: 'Samba (quadrado)', compasso: [2, 4], confirmar: true,
+      descricao: 'Batida quadrada de cavaquinho, sincopada. Aproximacao — confirme de ouvido.',
+      passos: [
+        { p: 0, dir: 'b', cordas: 'todas',  peso: 1.0 },
+        { p: 3, dir: 'b', cordas: 'todas',  peso: 0.8 },
+        { p: 4, dir: 'c', cordas: 'agudas', peso: 0.55 },
+        { p: 6, dir: 'b', cordas: 'todas',  peso: 0.85 },
+        { p: 7, dir: 'c', cordas: 'agudas', peso: 0.55 }
+      ]
+    },
+    pagode: {
+      nome: 'Pagode', compasso: [2, 4], confirmar: true,
+      descricao: 'Primo do samba, com mais palhetadas de volta. Aproximacao — confirme de ouvido.',
+      passos: [
+        { p: 0, dir: 'b', cordas: 'todas',  peso: 1.0 },
+        { p: 2, dir: 'c', cordas: 'agudas', peso: 0.5 },
+        { p: 3, dir: 'b', cordas: 'todas',  peso: 0.8 },
+        { p: 4, dir: 'c', cordas: 'agudas', peso: 0.55 },
+        { p: 6, dir: 'b', cordas: 'todas',  peso: 0.85 },
+        { p: 7, dir: 'c', cordas: 'agudas', peso: 0.55 }
+      ]
+    },
+    marcha: {
+      nome: 'Marcha / 2x4 simples', compasso: [2, 4], confirmar: false,
+      descricao: 'Baixo no tempo, volta no contratempo. Direto, sem sincope.',
+      passos: [
+        { p: 0, dir: 'b', cordas: 'todas',  peso: 1.0 },
+        { p: 2, dir: 'c', cordas: 'agudas', peso: 0.5 },
+        { p: 4, dir: 'b', cordas: 'todas',  peso: 0.9 },
+        { p: 6, dir: 'c', cordas: 'agudas', peso: 0.5 }
+      ]
+    },
+    valsa: {
+      nome: 'Valsa', compasso: [3, 4], confirmar: false,
+      descricao: 'Um baixo e dois acordes: o tum-ta-ta da valsa.',
+      passos: [
+        { p: 0, dir: 'b', cordas: 'graves', peso: 1.0 },
+        { p: 4, dir: 'b', cordas: 'todas',  peso: 0.7 },
+        { p: 8, dir: 'b', cordas: 'todas',  peso: 0.7 }
+      ]
+    },
+    bossa: {
+      nome: 'Bossa nova', compasso: [4, 4], confirmar: true,
+      descricao: 'Baixos e acordes sincopados, no espirito da bossa. Aproximacao — confirme de ouvido.',
+      passos: [
+        { p: 0,  dir: 'b', cordas: 'graves', peso: 0.95 },
+        { p: 3,  dir: 'b', cordas: 'todas',  peso: 0.7 },
+        { p: 6,  dir: 'c', cordas: 'agudas', peso: 0.5 },
+        { p: 8,  dir: 'b', cordas: 'graves', peso: 0.85 },
+        { p: 11, dir: 'b', cordas: 'todas',  peso: 0.7 },
+        { p: 14, dir: 'c', cordas: 'agudas', peso: 0.5 }
+      ]
+    },
+    balada: {
+      nome: 'Balada / 4x4 simples', compasso: [4, 4], confirmar: false,
+      descricao: 'Baixo-cima em colcheias, reto. Bom para estudar a troca de acordes.',
+      passos: [
+        { p: 0,  dir: 'b', cordas: 'todas',  peso: 1.0 },
+        { p: 2,  dir: 'c', cordas: 'agudas', peso: 0.5 },
+        { p: 4,  dir: 'b', cordas: 'todas',  peso: 0.85 },
+        { p: 6,  dir: 'c', cordas: 'agudas', peso: 0.5 },
+        { p: 8,  dir: 'b', cordas: 'todas',  peso: 0.9 },
+        { p: 10, dir: 'c', cordas: 'agudas', peso: 0.5 },
+        { p: 12, dir: 'b', cordas: 'todas',  peso: 0.85 },
+        { p: 14, dir: 'c', cordas: 'agudas', peso: 0.5 }
+      ]
+    }
+  };
+
+  // Duracao de UM compasso, em segundos. bpm = tempos (semiminimas) por minuto.
+  function duracaoCompasso(bpm, compasso) {
+    return (60 / bpm) * compasso[0];
+  }
+
+  const CORDAS = {
+    todas:  [0, 1, 2, 3],
+    agudas: [2, 3],
+    graves: [0, 1]
+  };
+  const AFINACAO = [2, 7, 11, 2];
+
+  /* Uma palhetada: as notas entram escalonadas na direcao do golpe.
+     Para baixo = grave->agudo; para cima = agudo->grave. O escalonamento
+     curto (12ms) da a sensacao de palhetada, nao de dedilhado. */
+  function palhetada(ac, saida, notas, quando, dir, grupo, peso) {
+    let cordas = (CORDAS[grupo] || CORDAS.todas).filter(c => notas[c] !== null && notas[c] !== undefined);
+    if (!cordas.length) return;
+    if (dir === 'c') cordas = cordas.slice().reverse();
+    cordas.forEach((corda, k) => {
+      const midi = ALTURAS[corda] + ((notas[corda] - AFINACAO[corda] + 12) % 12);
+      const freq = 440 * Math.pow(2, (midi - 69) / 12);
+      const t = quando + k * 0.012;
+      const osc = ac.createOscillator();
+      const osc2 = ac.createOscillator();
+      const g = ac.createGain();
+      const filtro = ac.createBiquadFilter();
+      osc.type = 'triangle';
+      osc2.type = 'sawtooth';
+      osc.frequency.value = freq;
+      osc2.frequency.value = freq * 2.005;
+      filtro.type = 'lowpass';
+      filtro.frequency.setValueAtTime(4200, t);
+      filtro.frequency.exponentialRampToValueAtTime(900, t + 0.5);
+      const g2 = ac.createGain();
+      g2.gain.value = 0.12;
+      const vol = 0.30 * (peso || 1);
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(vol, t + 0.006);
+      g.gain.exponentialRampToValueAtTime(0.0008, t + 0.55);
+      osc.connect(g);
+      osc2.connect(g2); g2.connect(g);
+      g.connect(filtro); filtro.connect(saida);
+      osc.start(t); osc2.start(t);
+      osc.stop(t + 0.6); osc2.stop(t + 0.6);
+      seqNos.push(osc, osc2);
+    });
+  }
+
+  /* Estado da reproducao da sequencia. */
+  let seqNos = [];        // osciladores agendados (para poder parar)
+  let seqTimers = [];     // timers de destaque/fim
+  let seqSaida = null;    // ganho mestre desta reproducao
+  let seqAoParar = null;  // callback para a tela resetar o botao
+
+  function pararSequencia() {
+    seqTimers.forEach(clearTimeout);
+    seqTimers = [];
+    seqNos.forEach(n => { try { n.stop(); } catch (e) {} });
+    seqNos = [];
+    if (seqSaida) { try { seqSaida.disconnect(); } catch (e) {} seqSaida = null; }
+    const cb = seqAoParar;
+    seqAoParar = null;
+    if (cb) cb();
+  }
+
+  /* Toca a sequencia inteira.
+     passos: [{ nome, notas }] — notas por corda (null = abafada).
+     opcoes: { bpm, compasso:[n,d], ritmo:'samba', compassosPorAcorde:1,
+               aoAcorde(i), aoFim(), aoParar() }
+     Devolve { total } em segundos, ou null se nao ha audio. */
+  function tocarSequencia(passos, opcoes) {
+    const ac = ctx();
+    if (!ac || !passos.length) return null;
+    pararSequencia();
+    const o = opcoes || {};
+    const ritmo = RITMOS[o.ritmo] || RITMOS.samba;
+    const compasso = o.compasso || ritmo.compasso;
+    const bpm = o.bpm || 90;
+    const barsPorAcorde = o.compassosPorAcorde || 1;
+    const barDur = duracaoCompasso(bpm, compasso);
+    const nPassos = compasso[0] * 4;             // semicolcheias na barra
+    const passoDur = barDur / nPassos;
+    const total = passos.length * barsPorAcorde * barDur;
+
+    seqSaida = ac.createGain();
+    seqSaida.gain.value = 0.5;
+    seqSaida.connect(ac.destination);
+    seqAoParar = o.aoParar || null;
+    const inicio = ac.currentTime + 0.08;
+
+    passos.forEach((passo, i) => {
+      for (let b = 0; b < barsPorAcorde; b++) {
+        const base = inicio + (i * barsPorAcorde + b) * barDur;
+        ritmo.passos.forEach(ev => {
+          // So toca o evento se o passo cabe neste compasso.
+          if (ev.p >= nPassos) return;
+          palhetada(ac, seqSaida, passo.notas, base + ev.p * passoDur, ev.dir, ev.cordas, ev.peso);
+        });
+      }
+      // Destaque visual do acorde que esta soando.
+      seqTimers.push(setTimeout(() => { if (o.aoAcorde) o.aoAcorde(i); },
+        Math.max(0, (inicio + i * barsPorAcorde * barDur - ac.currentTime) * 1000)));
+    });
+    seqTimers.push(setTimeout(() => {
+      const cb = o.aoFim;
+      pararSequencia();
+      if (cb) cb();
+    }, (inicio + total - ac.currentTime) * 1000 + 120));
+
+    return { total: total, real: false };
+  }
+
   /* ---------- A função que a tela chama ---------- */
   /*
      Devolve { real: true/false, arquivo: "nome esperado" }
@@ -171,5 +381,6 @@ const Som = (function () {
     };
   }
 
-  return { ouvir, parar, nomeArquivo, PASTA, EXTENSOES };
+  return { ouvir, parar, nomeArquivo, PASTA, EXTENSOES,
+           RITMOS, duracaoCompasso, tocarSequencia, pararSequencia };
 })();

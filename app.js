@@ -308,6 +308,7 @@
     }
     $('btnDesfazer').disabled = estado.sequencia.length === 0;
     $('btnLimpar').disabled = estado.sequencia.length === 0;
+    $('btnTocarSequencia').disabled = estado.sequencia.length === 0;
   }
 
   /* ---------- Painel de variações de tipo ----------
@@ -1021,9 +1022,79 @@
      LIGAR OS BOTÕES
      ============================================================ */
 
+  /* ============================================================
+     TOCAR A SEQUÊNCIA INTEIRA (botão ▶ Tocar sequência)
+     ------------------------------------------------------------
+     Compasso (métrica) e ritmo (batida) são controles separados; a
+     velocidade (BPM) é outro. Cada acorde soa por N compassos. O som
+     é o sintetizado do som.js, agora palhetado no tempo do ritmo.
+     ============================================================ */
+  function ritmosDoCompasso() {
+    const n = Number($('selCompasso').value);
+    return Object.keys(Som.RITMOS).filter(k => Som.RITMOS[k].compasso[0] === n);
+  }
+
+  function montarRitmos() {
+    const chaves = ritmosDoCompasso();
+    $('selRitmo').innerHTML = chaves.map(k =>
+      '<option value="' + k + '">' + Som.RITMOS[k].nome + '</option>').join('');
+    atualizarDicaRitmo();
+  }
+
+  function atualizarDicaRitmo() {
+    const r = Som.RITMOS[$('selRitmo').value];
+    if (!r) { $('dicaRitmo').textContent = ''; return; }
+    $('dicaRitmo').innerHTML = r.descricao +
+      (r.confirmar ? ' <b class="a-confirmar">a confirmar</b>' : '') +
+      ' Som sintético (batida aproximada). Cada acorde soa por ' +
+      $('selBarsPorAcorde').value + ' compasso(s).';
+  }
+
+  // Acende o cartão que está soando agora (sem repintar a sequência).
+  function destacarAcorde(i) {
+    document.querySelectorAll('.passo').forEach((p, k) =>
+      p.classList.toggle('tocando', k === i));
+  }
+
+  function resetarTocador() {
+    $('btnTocarSequencia').textContent = '▶ Tocar sequência';
+    $('btnTocarSequencia').classList.remove('tocando');
+    destacarAcorde(-1);
+  }
+
+  function tocarSequencia() {
+    if (!estado.sequencia.length) return;
+    const passos = estado.sequencia.map(a => {
+      const p = posicaoPreferida(a);
+      return { nome: a.nome, notas: p ? p.notas : [null, null, null, null] };
+    });
+    const n = Number($('selCompasso').value);
+    const res = Som.tocarSequencia(passos, {
+      bpm: Math.min(240, Math.max(40, Number($('numBpm').value) || 90)),
+      compasso: [n, 4],
+      ritmo: $('selRitmo').value,
+      compassosPorAcorde: Number($('selBarsPorAcorde').value) || 1,
+      aoAcorde: destacarAcorde,
+      aoFim: resetarTocador,
+      aoParar: resetarTocador
+    });
+    if (res) {
+      $('btnTocarSequencia').textContent = '■ Parar';
+      $('btnTocarSequencia').classList.add('tocando');
+    }
+  }
+
   function iniciar() {
     montarMenus();
     atualizarPrevia();
+    montarRitmos();
+    $('selCompasso').addEventListener('change', montarRitmos);
+    $('selRitmo').addEventListener('change', atualizarDicaRitmo);
+    $('selBarsPorAcorde').addEventListener('change', atualizarDicaRitmo);
+    $('btnTocarSequencia').addEventListener('click', () => {
+      if ($('btnTocarSequencia').classList.contains('tocando')) Som.parar();
+      else tocarSequencia();
+    });
 
     $('selTom').value = String(estado.tonica);
     $('selModo').value = estado.modo;

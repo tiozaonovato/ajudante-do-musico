@@ -3,6 +3,7 @@ AJUDANTE DO MÚSICO — como abrir e testar
 
 1. Dê dois cliques em index.html. Abre no navegador e funciona
    offline, direto do disco. Não precisa instalar nada nem servidor.
+   Também funciona no celular pelo link publicado (GitHub Pages).
 
 2. Digite um acorde (ex.: Am) e veja as bolhas de sugestão.
    Clique numa bolha para acrescentar à sequência.
@@ -13,21 +14,35 @@ AJUDANTE DO MÚSICO — como abrir e testar
    "⟳ repetir" repete o acorde já com outra forma/baixo.
    Cada cartão guarda a sua digitação.
 
-4. "⇄ outras posições" mostra todos os desenhos no braço do cavaco.
+4. O site LEMBRA a última versão de cada acorde: se você deixou o
+   Am como Am/E, o próximo Am que entrar já nasce Am/E (baixo e
+   forma). Digitar um baixo explícito (Am/G) manda e vira a nova
+   versão lembrada. "Limpar tudo" zera a memória.
+
+5. "▶ Tocar sequência" toca a sequência inteira na batida do
+   cavaquinho. Escolha o COMPASSO (2/4, 3/4, 4/4), o RITMO (samba,
+   pagode, marcha, valsa, bossa, balada — a lista segue o compasso),
+   a VELOCIDADE (BPM) e quantos compassos cada acorde dura.
+   O cartão que está soando fica destacado. O som é sintético
+   (provisório); as batidas marcadas "a confirmar" são aproximações
+   para ajustar de ouvido.
+
+6. "⇄ outras posições" mostra todos os desenhos no braço do cavaco.
    Clique num para escolher; o nome acompanha o baixo (A7/E etc.).
 
-5. Abra testes.html no navegador: são os testes automáticos.
+7. Abra testes.html no navegador: são os testes automáticos.
    Deve ficar tudo verde (559 testes, 4819 desenhos conferidos).
 
-6. O som ainda é sintético (provisório). Para usar gravações reais
-   de cavaquinho, leia audios/LEIA-ME.txt.
+8. Para usar gravações reais de cavaquinho no ouvir individual,
+   leia audios/LEIA-ME.txt.
 
 Arquivos principais:
 - harmonia.js  -> regras musicais (é aqui que se calibra)
 - cavaco.js    -> desenhos no braço (calculados das notas, nunca decorados)
 - app.js       -> comportamento da tela
-- estilo.css   -> aparência
-- som.js       -> áudio (gravações em audios/ + fallback sintético)
+- estilo.css   -> aparência (layout de celular no fim do arquivo)
+- som.js       -> áudio: gravações em audios/ + fallback sintético,
+                  ritmos e o tocador da sequência
 
 O tom e o modo são editáveis (12 tons × maior/menor): as sugestões
 e os graus seguem o tom escolhido. O site abre em Lá menor, o tom

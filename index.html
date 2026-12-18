@@ -89,6 +89,36 @@
       <button id="btnDesfazer" disabled>↶ Desfazer último</button>
       <button id="btnLimpar" disabled>✕ Limpar tudo</button>
     </div>
+
+    <!-- Tocar a sequência inteira no ritmo e compasso escolhidos -->
+    <div class="tocar-sequencia">
+      <button id="btnTocarSequencia" class="principal" disabled>▶ Tocar sequência</button>
+      <div class="campo">
+        <label for="selCompasso">Compasso</label>
+        <select id="selCompasso">
+          <option value="2">2/4</option>
+          <option value="3">3/4</option>
+          <option value="4">4/4</option>
+        </select>
+      </div>
+      <div class="campo">
+        <label for="selRitmo">Ritmo (batida)</label>
+        <select id="selRitmo"></select>
+      </div>
+      <div class="campo">
+        <label for="numBpm">Velocidade (BPM)</label>
+        <input type="number" id="numBpm" min="40" max="240" step="5" value="90">
+      </div>
+      <div class="campo">
+        <label for="selBarsPorAcorde">Compassos por acorde</label>
+        <select id="selBarsPorAcorde">
+          <option value="1">1</option>
+          <option value="2">2</option>
+          <option value="4">4</option>
+        </select>
+      </div>
+    </div>
+    <p class="dica" id="dicaRitmo"></p>
   </section>
 
   <!-- ---------- 4. As sugestões ---------- -->
