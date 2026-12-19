@@ -1506,6 +1506,46 @@ const Harmonia = (function () {
     });
   }
 
+  /* ---------- 9. Tons possíveis de uma sequência ("Não sei o tom") ----------
+     Recebe [{indice, tipo}] e devolve os 24 tons ordenados por
+     encaixe. Para cada acorde:
+       - raiz diatônica + qualidade do campo (ou a versão simples dela,
+         ou dominante no V do menor) = 3 pontos;
+       - raiz diatônica com outra qualidade = 1 ponto (empréstimo /
+         dominante secundário: comum no samba, NÃO exclui o tom);
+       - raiz fora do tom = exclui o tom.
+     Bônus: tônica do tom +2, IV/V do maior +1 — um Dó maior sozinho
+     é mais provável como I de Dó do que como IV de Sol. Se todos os
+     tons forem excluídos (música cromática), devolve todos ordenados
+     em vez de deixar o usuário sem nada. */
+  function tonsPossiveis(acordes) {
+    const lista = [];
+    for (let tonica = 0; tonica < 12; tonica++) {
+      for (const modo of ['maior', 'menor']) {
+        const campo = modo === 'menor' ? CAMPO_MENOR : CAMPO_MAIOR;
+        let pontos = 0, fora = 0;
+        for (const a of acordes) {
+          const dist = (((a.indice - tonica) % 12) + 12) % 12;
+          const g = campo.find(x => x.semitom === dist);
+          if (!g) { fora++; continue; }
+          const simples = TIPO_SIMPLES[g.tipo];
+          const domMenor = modo === 'menor' && g.grau === 'V' &&
+            ['7', '9', '7b9', '7#9', '13'].includes(a.tipo);
+          if (a.tipo === g.tipo || simples === a.tipo || domMenor) pontos += 3;
+          else pontos += 1;
+          if (g.grau === 'I') pontos += 2;
+          else if (modo === 'maior' && (g.grau === 'IV' || g.grau === 'V')) pontos += 1;
+        }
+        lista.push({ tonica, modo, pontos, fora });
+      }
+    }
+    const semFora = lista.filter(k => k.fora === 0);
+    const base = semFora.length ? semFora : lista;
+    base.sort((x, y) => (y.pontos - x.pontos) ||
+      (x.modo === y.modo ? 0 : (x.modo === 'maior' ? -1 : 1)));
+    return base;
+  }
+
   /* ---------- Notas para o menu da tela ---------- */
   // As 12 notas, cada uma com as duas escritas quando existem.
   // Assim você escolhe C# ou Db, como preferir ler.
@@ -1557,6 +1597,7 @@ const Harmonia = (function () {
     notasDoAcorde, sugerir, acordesDoTom,
     grauDoAcorde, nivelDoPeso, listaDeTipos, listaDeNotas,
     VARIANTES_DE_TIPO, papelDoAcorde, variacoesDeTipo,
-    mesmosAcordeOutroBaixo, nomeDaForma, formaParaRepetir, tomUsaBemol, nomeDoBaixo
+    mesmosAcordeOutroBaixo, nomeDaForma, formaParaRepetir, tomUsaBemol, nomeDoBaixo,
+    tonsPossiveis
   };
 })();

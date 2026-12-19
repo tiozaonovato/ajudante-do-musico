@@ -1225,6 +1225,57 @@ teste('Formas sem fundamental', 'Todo dominante tem alguma forma sem fundamental
 // Igual a estado.quantasBolhas em app.js. Era 8 e escondia caminhos
 // certos (C -> C7 ficava na 14a posicao). Subimos para 14, que e o
 // minimo medido para todos os movimentos documentados aparecerem.
+/* =========================================================
+   GRUPO 2r — "NAO SEI O TOM": tons possiveis de uma sequencia
+   ---------------------------------------------------------
+   O usuario muitas vezes so descobriu um acorde, ou esta
+   compondo. tonsPossiveis pontua os 24 tons pelo encaixe de
+   cada acorde (grau + qualidade), exclui tons com raiz de fora
+   e ordena. Um Do sozinho e mais provavel como I de Do maior,
+   mas IV de Sol e V de Fa continuam na lista — as sugestoes
+   vem de todos eles, ate a sequencia fechar o tom.
+   ========================================================= */
+teste('Tons possíveis', 'Dó sozinho: Dó maior primeiro; Fá maior (IV) e Sol maior (V) na lista', () => {
+  const t = Harmonia.tonsPossiveis([{ indice: 0, tipo: 'maj' }]);
+  const p = t[0];
+  const temFa = t.some(c => c.tonica === 5 && c.modo === 'maior');
+  const temSol = t.some(c => c.tonica === 7 && c.modo === 'maior');
+  return (p.tonica === 0 && p.modo === 'maior' && temFa && temSol)
+    ? true : 'primeiro=' + p.tonica + '/' + p.modo + ' fa=' + temFa + ' sol=' + temSol;
+});
+
+teste('Tons possíveis', 'C + E7 + Am fecha em Lá menor (a sequência afunila)', () => {
+  const t = Harmonia.tonsPossiveis([
+    { indice: 0, tipo: 'maj' }, { indice: 4, tipo: '7' }, { indice: 9, tipo: 'm' }
+  ]);
+  const p = t[0];
+  return (p.tonica === 9 && p.modo === 'menor') ? true : 'primeiro=' + p.tonica + '/' + p.modo;
+});
+
+teste('Tons possíveis', 'Am + E7: o E7 é o V do menor (dominante harmônico conta)', () => {
+  const t = Harmonia.tonsPossiveis([{ indice: 9, tipo: 'm' }, { indice: 4, tipo: '7' }]);
+  const p = t[0];
+  return (p.tonica === 9 && p.modo === 'menor') ? true : 'primeiro=' + p.tonica + '/' + p.modo;
+});
+
+teste('Tons possíveis', 'Am + Bb: Dó maior sai da lista (Bb não pertence a ele)', () => {
+  const t = Harmonia.tonsPossiveis([{ indice: 9, tipo: 'm' }, { indice: 10, tipo: 'maj' }]);
+  const temDo = t.some(c => c.tonica === 0 && c.modo === 'maior');
+  return !temDo ? true : 'Dó maior deveria ter sido excluído';
+});
+
+teste('Tons possíveis', 'Sequência cromática (C, C#, D): nenhum tom cabe, devolve os 24 em vez de nada', () => {
+  const t = Harmonia.tonsPossiveis([
+    { indice: 0, tipo: 'maj' }, { indice: 1, tipo: 'maj' }, { indice: 2, tipo: 'maj' }
+  ]);
+  return t.length === 24 ? true : 'vieram ' + t.length;
+});
+
+teste('Tons possíveis', 'Sequência vazia devolve os 24 tons (nada quebra antes do primeiro acorde)', () => {
+  const t = Harmonia.tonsPossiveis([]);
+  return t.length === 24 ? true : 'vieram ' + t.length;
+});
+
 const BOLHAS_NA_TELA = 14;
 
 // Reproduz a escolha que app.js faz: as 8 primeiras por peso, mais

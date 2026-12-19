@@ -17,8 +17,15 @@
        ("Pode Sorrir", "O Meu Lugar"). Antes abria em Dó maior, que é
        o relativo maior: mesmas notas, mas os graus saíam pela outra
        leitura (Am=VI em vez de I). O seletor muda para qualquer tom. */
-    tonica: 9,            // 9 = Lá
+    tonica: 9,            // 9 = Lá (só um palpite interno inicial)
     modo: 'menor',
+    /* "Não sei o tom": padrão ao abrir. O usuário muitas vezes só
+       descobriu um acorde, ou está compondo. Os tons possíveis são
+       calculados da sequência (Harmonia.tonsPossiveis) e o mais
+       provável aparece no topo como "tom provável", sem obrigar
+       confirmação. Escolher um tom à mão desliga este modo. */
+    tomAuto: true,
+    tonsPossiveis: [],
     sequencia: [],        // lista de acordes escolhidos
     selecionado: null,    // índice do passo em edição (o cartão verde)
     /* A forma escolhida agora vive DENTRO de cada passo da sequencia
@@ -379,6 +386,31 @@
       '</div>';
   }
 
+  /* "Não sei o tom": junta as sugestões de todos os tons possíveis.
+     Cada tom entra com o peso do seu encaixe na sequência; o mesmo
+     acorde vindo de dois tons fica com o caminho mais forte, e o
+     rótulo diz de qual tom ele veio. */
+  function sugestoesDeVariosTons(atual) {
+    const cand = estado.tonsPossiveis;
+    const max = cand[0].pontos || 1;
+    const mapa = new Map();
+    for (const c of cand) {
+      const fator = c.pontos / max;
+      for (const s of Harmonia.sugerir(c.tonica, c.modo, atual)) {
+        const peso = s.peso * fator;
+        const ja = mapa.get(s.nome);
+        if (ja && ja.peso >= peso) continue;
+        mapa.set(s.nome, Object.assign({}, s, {
+          peso: peso,
+          nivel: Harmonia.nivelDoPeso(peso),
+          tomOrigem: nomeDoTomDe(c.tonica, c.modo),
+          grauNoTom: s.grau
+        }));
+      }
+    }
+    return Array.from(mapa.values()).sort((a, b) => b.peso - a.peso);
+  }
+
   /* ---------- Bolhas ---------- */
   function pintarBolhas() {
     const alvo = $('bolhas');
@@ -391,7 +423,9 @@
       return;
     }
 
-    const sugestoes = Harmonia.sugerir(estado.tonica, estado.modo, atual);
+    const sugestoes = (estado.tomAuto && estado.tonsPossiveis.length)
+      ? sugestoesDeVariosTons(atual)
+      : Harmonia.sugerir(estado.tonica, estado.modo, atual);
     if (!sugestoes.length) {
       alvo.innerHTML = '<p style="color:#5d6773;font-size:14px;margin:0">' +
         'Não tenho sugestão a partir de <b>' + atual.nome + '</b> neste tom. ' +
@@ -432,7 +466,7 @@
         '<span class="grau">' + s.grau + '</span>' +
         '</button>' +
         '<span class="bolha-legenda"><strong>' + s.funcao + '</strong>' +
-        nivel.rotulo +
+        nivel.rotulo + (s.tomOrigem ? ' · de ' + s.tomOrigem : '') +
         (s.confirmar ? ' · <span class="aviso">a confirmar</span>' : '') +
         '</span>' +
         '<button class="trocar-tipo" data-tipos-bolha="' + i + '"' +
@@ -471,6 +505,7 @@
   function explicar(s) {
     $('explicacao').innerHTML = '<b>' + s.nome + '</b> — ' + s.grau + ' grau, ' +
       s.funcao.toLowerCase() + '. ' + s.porque +
+      (s.tomOrigem ? ' Vem do tom <b>' + s.tomOrigem + '</b> (' + s.grauNoTom + ' nesse tom).' : '') +
       (s.confirmar ? ' <b style="color:#a86a12">(Regra a confirmar: me diga se soa certo no samba.)</b>' : '');
   }
 
@@ -703,14 +738,16 @@
        escritas mostramos as duas (Dó# / Réb); a escrita que as
        sugestões usam segue a convenção do tom (TONS_COM_BEMOL).
        Antes este menu tinha uma opção só e ficava desabilitado. */
-    $('selTom').innerHTML = notas.map(n => {
+    $('selTom').innerHTML =
+      '<option value="auto">Não sei o tom — descobrir pelos acordes</option>' +
+      notas.map(n => {
       const rotulo = n.bemol
         ? nomeNota(n.indice) + ' / ' + nomeNota(n.indice, true) +
           '  (' + n.sustenido + '/' + n.bemol + ')'
         : nomeNota(n.indice) + '  (' + n.sustenido + ')';
       return '<option value="' + n.indice + '">' + rotulo + '</option>';
     }).join('');
-    $('selTom').value = String(estado.tonica);
+    $('selTom').value = estado.tomAuto ? 'auto' : String(estado.tonica);
   }
 
   function atualizarPrevia() {
@@ -789,6 +826,7 @@
     };
     estado.sequencia.push(passo);
     guardarMemoria(passo);
+    if (estado.tomAuto) atualizarTomAuto();
     estado.selecionado = estado.sequencia.length - 1;
     estado.mostrarVariacoes = false;
     estado.tiposAbertos = null;
@@ -829,6 +867,7 @@
       estado.selecionado = Math.min(posicao, estado.sequencia.length - 1);
     }
     Som.parar();
+    if (estado.tomAuto) atualizarTomAuto();
     avisar('<b>' + removido.nome + '</b> removido da sequência.', 'ok');
     pintarTudo();
   }
@@ -876,6 +915,7 @@
 
     estado.sequencia.push(novo);
     guardarMemoria(novo);
+    if (estado.tomAuto) atualizarTomAuto();
     estado.selecionado = estado.sequencia.length - 1;
     estado.mostrarVariacoes = true;   // abre direto para escolher o baixo
     estado.tiposAbertos = null;
@@ -999,11 +1039,54 @@
       (estado.modo === 'menor' ? ' menor' : ' maior');
   }
 
+  function nomeDoTomDe(tonica, modo) {
+    return nomeNota(tonica, Harmonia.tomUsaBemol(tonica, modo)) +
+      (modo === 'menor' ? ' menor' : ' maior');
+  }
+
+  /* "Não sei o tom": recalcula os tons possíveis da sequência.
+     O mais provável vira o tom interno (graus, desenho, variações),
+     mas as sugestões continuam vindo de TODOS os tons possíveis,
+     ponderadas pelo encaixe de cada um. Chamada a cada acorde
+     novo, removido ou desfeito. */
+  function atualizarTomAuto() {
+    estado.tonsPossiveis = estado.sequencia.length
+      ? Harmonia.tonsPossiveis(estado.sequencia)
+      : [];
+    if (estado.tonsPossiveis.length) {
+      estado.tonica = estado.tonsPossiveis[0].tonica;
+      estado.modo = estado.tonsPossiveis[0].modo;
+    }
+    for (const a of estado.sequencia) {
+      a.grau = Harmonia.grauDoAcorde(estado.tonica, estado.modo, a.indice) || 'fora';
+    }
+    atualizarBadgeTom();
+  }
+
   function atualizarBadgeTom() {
+    if (estado.tomAuto) {
+      const c = estado.tonsPossiveis[0];
+      $('badgeTom').textContent = c
+        ? 'Tom provável: ' + nomeDoTomDe(c.tonica, c.modo)
+        : 'Não sei o tom';
+      return;
+    }
     $('badgeTom').textContent = nomeDoTom();
   }
 
   function mudarTom() {
+    if ($('selTom').value === 'auto') {
+      estado.tomAuto = true;
+      $('selModo').disabled = true;
+      estado.tiposAbertos = null;
+      atualizarTomAuto();
+      pintarTudo();
+      avisar('Sem tom definido: as sugestões vêm dos <b>tons possíveis</b> ' +
+        'da sua sequência, e o tom provável aparece no topo.', 'ok');
+      return;
+    }
+    estado.tomAuto = false;
+    $('selModo').disabled = false;
     estado.tonica = parseInt($('selTom').value, 10);
     estado.modo = $('selModo').value;
     // Recalcula o grau de cada passo no novo tom (o nome fica).
@@ -1113,8 +1196,9 @@
       else tocarSequencia();
     });
 
-    $('selTom').value = String(estado.tonica);
+    $('selTom').value = estado.tomAuto ? 'auto' : String(estado.tonica);
     $('selModo').value = estado.modo;
+    $('selModo').disabled = estado.tomAuto;
     atualizarBadgeTom();
     $('selTom').addEventListener('change', mudarTom);
     $('selModo').addEventListener('change', mudarTom);
@@ -1141,12 +1225,14 @@
       estado.filtroBaixo = null;
       if (!estado.sequencia.length) $('tituloEscolha').textContent = 'Escolher o primeiro acorde';
       Som.parar();
+      if (estado.tomAuto) atualizarTomAuto();
       pintarTudo();
     });
 
     $('btnLimpar').addEventListener('click', () => {
       estado.sequencia = [];
       estado.memoria = {};
+      if (estado.tomAuto) atualizarTomAuto();
       estado.selecionado = null;
       estado.mostrarVariacoes = false;
       estado.tiposAbertos = null;
