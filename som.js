@@ -178,23 +178,25 @@ const Som = (function () {
   const RITMOS = {
     samba: {
       nome: 'Samba', compasso: [2, 4], confirmar: true,
-      descricao: 'Reconstruida das suas 3 gravacoes (Am 7-5-5-7, 100 BPM): semicolcheias continuas, tempo forte solto, abafados curtos no meio e uma volta bem leve. Confirme de ouvido.',
-      /* Medido dos 3 arquivos em gravacoes/ (batida-cavaco-*.webm):
-         100 BPM, grade de semicolcheia = 150 ms, 8 golpes por compasso
-         de 2/4. O tempo forte e o golpe que mais aparece e o que
-         sustenta (deixa soar). Os golpes do meio sao curtos/abafados
-         (chick percussivo). Ha um ponto bem mais fraco e esparso (a
-         volta leve). A colocacao exata dos abafados e aproximada:
-         CONFIRME DE OUVIDO e me diga o que ajustar. */
-      ciclo: 8, decay: 0.28,
+      descricao: 'Reconstruida da sua gravacao nova (batida-cavaco essa, ~91 BPM): a cabeca do 2o tempo e pulada, a "a do 1" antecipa, tempo forte solto e a primeira volta abafada. Confirme de ouvido.',
+      /* Medido de gravacoes/batida-cavaco essa-2026-12-19-18-57-44.webm:
+         ~91 BPM, semicolcheia = 165 ms, 8 posicoes por compasso 2/4.
+         Nos compassos estaveis o desenho e X x X X . x X x:
+         o passo 4 (cabeca do 2o tempo) quase nao soa — e o pulo
+         caracteristico desta levada; o passo 3 (a "a do 1") antecipa.
+         Passo 0: o mais forte e o que mais sustenta (~88ms+).
+         Passo 1: o mais curto (~40ms) e leve = abafado.
+         O passo 4 fica AUSENTE da lista = silencio (a mao continua
+         o movimento de semicolcheia, mas nao encosta nas cordas).
+         Jitter alto (~37ms): a colocacao exata pede o seu ouvido. */
+      ciclo: 8, decay: 0.25,
       passos: [
-        { p: 0, dir: 'b', cordas: 'todas', peso: 1.0, decay: 0.5 },
-        { p: 1, dir: 'c', cordas: 'todas', peso: 0.65 },
-        { p: 2, dir: 'b', cordas: 'todas', peso: 0.75 },
-        { p: 3, dir: 'c', cordas: 'todas', peso: 0.7, abafado: true },
-        { p: 4, dir: 'b', cordas: 'todas', peso: 0.5, abafado: true },
-        { p: 5, dir: 'c', cordas: 'todas', peso: 0.3, abafado: true },
-        { p: 6, dir: 'b', cordas: 'todas', peso: 0.75 },
+        { p: 0, dir: 'b', cordas: 'todas', peso: 1.0, decay: 0.45 },
+        { p: 1, dir: 'c', cordas: 'todas', peso: 0.6, abafado: true },
+        { p: 2, dir: 'b', cordas: 'todas', peso: 0.85 },
+        { p: 3, dir: 'c', cordas: 'todas', peso: 0.7 },
+        { p: 5, dir: 'c', cordas: 'todas', peso: 0.75 },
+        { p: 6, dir: 'b', cordas: 'todas', peso: 0.9 },
         { p: 7, dir: 'c', cordas: 'todas', peso: 0.6 }
       ]
     },
