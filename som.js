@@ -177,37 +177,33 @@ const Som = (function () {
 
   const RITMOS = {
     samba: {
-      nome: 'Samba', compasso: [2, 4], confirmar: true,
-      descricao: 'Calibrada ponto a ponto pelo grafico da sua gravacao (Am, ~91 BPM): forcas, duracoes e o balanco da sua mao (atrasos em ms) medidos e copiados. Confirme de ouvido.',
-      /* Comparacao lado a lado (gravacoes/batida-cavaco essa vs synth):
-         forcas relativas ao tempo forte, duracao de cada golpe e o
-         desvio de cada posicao em relacao a grade (o swing da mao)
-         foram medidos nos dois sinais e copiados para ca.
-         O passo 4 VOLTOU: na sua gravacao ele soa em ~metade dos
-         compassos, curto e de forca media - nao era silencio.
-         atraso = micro-timing medido da sua mao (ms). */
-      ciclo: 8, decay: 0.3,
+      nome: 'Samba', compasso: [2, 4], confirmar: false, antecipar: true,
+      descricao: 'Grade copiada do Cifra & Braco (samba-enredo cavaco): ↓x(↓)↑ (↓)↑↓x | ↓x↓x ↓x(↓)↑. 16 semicolcheias em 2 compassos de 2/4. ↓ pleno, ↑ leve nas agudas, x abafado percussivo, (↓) fantasma. O acorde novo antecipa na ultima palhetada do compasso.',
+      /* Fonte: https://cifraebraco.app/cavaquinho/batidas/samba_enredo_cavaco/
+         "Tempo a tempo, uma marca por semicolcheia:
+          ↓x(↓)↑ (↓)↑↓x | ↓x↓x ↓x(↓)↑"
+         16 golpes: 4 na cabeca dos tempos (0,4,8,12), 12 entre eles.
+         x = percussao de corda morta, NAO acorde. (↓) = raspada leve.
+         ↑ mais leve e so nas agudas. A troca de acorde cai no ultimo
+         instante do compasso (antecipar: true), como a pagina ensina. */
+      ciclo: 16, decay: 0.3,
       passos: [
-        { p: 0, dir: 'b', cordas: 'todas', peso: 1.0,  decay: 0.44, atraso: -33 },
-        { p: 1, dir: 'c', cordas: 'todas', peso: 1.3,  abafado: true, decay: 0.10, atraso: 17 },
-        { p: 2, dir: 'b', cordas: 'todas', peso: 0.84, decay: 0.29, atraso: -9 },
-        { p: 3, dir: 'c', cordas: 'todas', peso: 0.67, decay: 0.30, atraso: 19 },
-        { p: 4, dir: 'b', cordas: 'todas', peso: 0.9,  decay: 0.17, atraso: 1 },
-        { p: 5, dir: 'c', cordas: 'todas', peso: 0.74, decay: 0.30, atraso: 10 },
-        { p: 6, dir: 'b', cordas: 'todas', peso: 0.93, decay: 0.25, atraso: -6 },
-        { p: 7, dir: 'c', cordas: 'todas', peso: 0.6,  decay: 0.29, atraso: 0 }
-      ]
-    },
-    'samba-enredo': {
-      nome: 'Samba-enredo', compasso: [2, 4], confirmar: true,
-      descricao: 'Samba de desfile: palhetada continua em semicolcheias, com golpes fantasma entre os fortes. Aproximacao - confirme de ouvido.',
-      passos: [
-        { p: 0, dir: 'b', cordas: 'todas',  peso: 1.0 },
-        { p: 2, dir: 'b', cordas: 'todas',  peso: 0.45 },
-        { p: 3, dir: 'c', cordas: 'agudas', peso: 0.55 },
-        { p: 4, dir: 'b', cordas: 'todas',  peso: 0.45 },
-        { p: 5, dir: 'c', cordas: 'agudas', peso: 0.55 },
-        { p: 6, dir: 'b', cordas: 'todas',  peso: 0.85 }
+        { p: 0,  dir: 'b', cordas: 'todas',  peso: 1.0,  decay: 0.30 },
+        { p: 1,  dir: 'b', cordas: 'todas',  peso: 0.5,  decay: 0.06, abafado: true },
+        { p: 2,  dir: 'b', cordas: 'todas',  peso: 0.25, decay: 0.09 },
+        { p: 3,  dir: 'c', cordas: 'agudas', peso: 0.6,  decay: 0.18 },
+        { p: 4,  dir: 'b', cordas: 'todas',  peso: 0.25, decay: 0.09 },
+        { p: 5,  dir: 'c', cordas: 'agudas', peso: 0.6,  decay: 0.18 },
+        { p: 6,  dir: 'b', cordas: 'todas',  peso: 0.9,  decay: 0.28 },
+        { p: 7,  dir: 'b', cordas: 'todas',  peso: 0.5,  decay: 0.06, abafado: true },
+        { p: 8,  dir: 'b', cordas: 'todas',  peso: 1.0,  decay: 0.30 },
+        { p: 9,  dir: 'b', cordas: 'todas',  peso: 0.5,  decay: 0.06, abafado: true },
+        { p: 10, dir: 'b', cordas: 'todas',  peso: 0.9,  decay: 0.28 },
+        { p: 11, dir: 'b', cordas: 'todas',  peso: 0.5,  decay: 0.06, abafado: true },
+        { p: 12, dir: 'b', cordas: 'todas',  peso: 0.95, decay: 0.30 },
+        { p: 13, dir: 'b', cordas: 'todas',  peso: 0.5,  decay: 0.06, abafado: true },
+        { p: 14, dir: 'b', cordas: 'todas',  peso: 0.25, decay: 0.09 },
+        { p: 15, dir: 'c', cordas: 'agudas', peso: 0.6,  decay: 0.18 }
       ]
     },
     choro: {
@@ -434,7 +430,11 @@ const Som = (function () {
       ritmo.passos.forEach(ev => {
         const p = off + ev.p;
         if (p >= totalPassos) return;
-        const i = Math.floor(p / passosPorAcorde);
+        let i = Math.floor(p / passosPorAcorde);
+        /* Antecipacao: o acorde novo entra na ULTIMA palhetada do
+           compasso anterior, nao na cabeca do proximo (pedido do
+           usuario; e o que o Cifra & Braco ensina para esta levada). */
+        if (ritmo.antecipar && p % passosPorAcorde === passosPorAcorde - 1 && i + 1 < passos.length) i++;
         palhetada(ac, seqSaida, passos[i].notas, inicio + p * passoDur + (ev.atraso || 0) / 1000,
                   ev.dir, ev.cordas, ev.peso, ev.decay || ritmo.decay, ev.abafado);
       });
