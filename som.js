@@ -317,42 +317,67 @@ const Som = (function () {
   /* Uma palhetada: as notas entram escalonadas na direcao do golpe.
      Para baixo = grave->agudo; para cima = agudo->grave. O escalonamento
      curto (12ms) da a sensacao de palhetada, nao de dedilhado. */
+  /* Ruido branco curto para o abafado (corda morta), por contexto. */
+  let _ruido = null, _ruidoCtx = null;
+  function ruidoBuf(ac) {
+    if (_ruido && _ruidoCtx === ac) return _ruido;
+    const n = Math.floor(ac.sampleRate * 0.08);
+    const b = ac.createBuffer(1, n, ac.sampleRate);
+    const d = b.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+    _ruido = b; _ruidoCtx = ac;
+    return b;
+  }
+
   function palhetada(ac, saida, notas, quando, dir, grupo, peso, decay, abafado) {
-    // dur = quanto tempo a corda soa. ABAFADO = a mao encosta nas
-    // cordas durante o golpe: chick percussivo curtissimo (0.07s) e
-    // mais baixo — e a seta PRETA da batida do video. Normal = 0.3s
-    // no samba (seco, mas soando) ou 0.55s nos ritmos que cantam.
     const dur = abafado ? (decay || 0.07) : (decay || 0.55);
     let cordas = (CORDAS[grupo] || CORDAS.todas).filter(c => notas[c] !== null && notas[c] !== undefined);
     if (!cordas.length) return;
     if (dir === 'c') cordas = cordas.slice().reverse();
     cordas.forEach((corda, k) => {
-      const midi = ALTURAS[corda] + ((notas[corda] - AFINACAO[corda] + 12) % 12);
-      const freq = 440 * Math.pow(2, (midi - 69) / 12);
       const t = quando + k * 0.012;
-      const osc = ac.createOscillator();
-      const osc2 = ac.createOscillator();
       const g = ac.createGain();
       const filtro = ac.createBiquadFilter();
-      osc.type = 'triangle';
-      osc2.type = 'sawtooth';
-      osc.frequency.value = freq;
-      osc2.frequency.value = freq * 2.005;
-      filtro.type = 'lowpass';
-      filtro.frequency.setValueAtTime(4200, t);
-      filtro.frequency.exponentialRampToValueAtTime(900, t + dur * 0.9);
-      const g2 = ac.createGain();
-      g2.gain.value = 0.12;
       const vol = 0.30 * (peso || 1) * (abafado ? 0.45 : 1);
-      g.gain.setValueAtTime(0, t);
-      g.gain.linearRampToValueAtTime(vol, t + 0.006);
-      g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
-      osc.connect(g);
-      osc2.connect(g2); g2.connect(g);
-      g.connect(filtro); filtro.connect(saida);
-      osc.start(t); osc2.start(t);
-      osc.stop(t + dur + 0.05); osc2.stop(t + dur + 0.05);
-      seqNos.push(osc, osc2);
+      if (abafado) {
+        // Corda MORTA: a mao abafa e a palheta bate em corda sem soar.
+        // E um chick percussivo (ruido curto, sem altura), nao nota curta.
+        const src = ac.createBufferSource();
+        src.buffer = ruidoBuf(ac);
+        filtro.type = 'bandpass';
+        filtro.frequency.value = 1900 + corda * 250;
+        filtro.Q.value = 0.9;
+        const d2 = decay || 0.06;
+        g.gain.setValueAtTime(0, t);
+        g.gain.linearRampToValueAtTime(vol * 1.6, t + 0.004);
+        g.gain.exponentialRampToValueAtTime(0.0008, t + d2);
+        src.connect(filtro); filtro.connect(g); g.connect(saida);
+        src.start(t); src.stop(t + d2 + 0.02);
+        seqNos.push(src);
+      } else {
+        const midi = ALTURAS[corda] + ((notas[corda] - AFINACAO[corda] + 12) % 12);
+        const freq = 440 * Math.pow(2, (midi - 69) / 12);
+        const osc = ac.createOscillator();
+        const osc2 = ac.createOscillator();
+        osc.type = 'triangle';
+        osc2.type = 'sawtooth';
+        osc.frequency.value = freq;
+        osc2.frequency.value = freq * 2.005;
+        filtro.type = 'lowpass';
+        filtro.frequency.setValueAtTime(4200, t);
+        filtro.frequency.exponentialRampToValueAtTime(900, t + dur * 0.9);
+        const g2 = ac.createGain();
+        g2.gain.value = 0.12;
+        g.gain.setValueAtTime(0, t);
+        g.gain.linearRampToValueAtTime(vol, t + 0.006);
+        g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+        osc.connect(g);
+        osc2.connect(g2); g2.connect(g);
+        g.connect(filtro); filtro.connect(saida);
+        osc.start(t); osc2.start(t);
+        osc.stop(t + dur + 0.05); osc2.stop(t + dur + 0.05);
+        seqNos.push(osc, osc2);
+      }
     });
   }
 
