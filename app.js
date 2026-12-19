@@ -297,12 +297,11 @@
           '<span class="grau">' + (a.grau || '—') + '</span>' +
           '<button class="trocar-tipo" data-tipos-seq="' + i + '"' +
             ' title="Escolher qual baixo deste mesmo acorde: fundamental, terça, quinta, sétima ou passagem">⇄ tipo</button>' +
-          /* Repetir este acorde: acrescenta o mesmo de novo e abre as
-             posicoes para voce escolher outra inversao/baixo. Serve
-             para preencher o tempo com o baixo caminhando (Odeon), ou
-             para compor sem sair da harmonia funcional. */
+          /* Repetir este acorde: copia EXATAMENTE igual (mesmo nome,
+             baixo e digitacao). Se quiser outro baixo/forma, edite o
+             cartao novo depois de repetir. */
           '<button class="repetir-acorde" data-repetir="' + i + '"' +
-            ' title="Repetir este acorde e escolher outro baixo/inversão">⟳ repetir</button>' +
+            ' title="Repetir este acorde exatamente igual (mesmo baixo e digitação)">⟳ repetir</button>' +
           /* Remover: só no cartão selecionado (verde). Ação destrutiva,
              por isso fica no cartão em edição, não em todos. */
           (selecionado
@@ -874,42 +873,22 @@
 
   /* REPETIR UM ACORDE DA SEQUENCIA
      ---------------------------------------------------------
-     Pedido do usuario: ficar no mesmo acorde e so andar com o baixo,
-     como o Odeon faz, ou preencher o tempo antes do proximo acorde da
-     harmonia funcional (A7 - A7/C# - A7/E - A7/G).
+     Pedido do usuario (revisado): repetir e COPIAR EXATAMENTE IGUAL.
+     Se o cartao e Am, o repetido e Am; se e Am/F, o repetido e Am/F,
+     com o mesmo baixo e a mesma digitacao. Nada de andar com o baixo
+     sozinho — a versao antiga fazia isso e foi revogada.
 
-     Copia o acorde para o fim da sequencia e abre a faixa de posicoes,
-     para voce clicar na inversao que quiser. Nao muda nada de harmonia:
-     e o mesmo acorde, outra conducao de baixo.
-
-     Cada passo guarda suas PROPIAS casas, entao o repetido comeca com
-     a mesma forma do original mas pode ser trocado sem afetar o outro.
-     Ja abrimos a faixa numa forma DIFERENTE da que o original usa, para
-     voce nao precisar cacar: seis A7 repetidos viram seis desenhos
-     distintos sem trabalho extra. */
+     Cada passo guarda suas PROPRIAS casas (copia, nao referencia),
+     entao editar o repetido depois nao afeta o original, e vice-versa.
+     Se quiser outro baixo/forma, e so editar o cartao novo. */
   function repetirAcorde(posicao) {
     const a = estado.sequencia[posicao];
     if (!a) return;
-    /* O repetido nasce com NOME ALTERADO, nao so com outras casas.
-       Antes copiavamos a.nome: como as primeiras formas tem todas a
-       fundamental no baixo, seis repeticoes viravam seis cartoes "A7"
-       e nao dava para ver o que tinha mudado. Agora a escolha vem de
-       Harmonia.formaParaRepetir, que percorre primeiro os baixos da
-       faixa (A7, A7/C#, A7/E, A7/G) e depois as formas ainda livres. */
-    const bemol = /^[A-G]b/.test(a.nome);
-    const usados = estado.sequencia
-      .filter(x => x.indice === a.indice && x.tipo === a.tipo)
-      .map(x => {
-        if (x.casas) return { nome: x.nome, casas: x.casas };
-        const p = posicaoPreferida(x);
-        return { nome: x.nome, casas: p ? p.casas : null };
-      });
-    const forma = Harmonia.formaParaRepetir(a.indice, a.tipo, usados, bemol);
     const novo = {
-      nome: forma.nome, indice: a.indice, tipo: a.tipo,
-      grau: a.grau, baixo: forma.baixo,
-      baixoDePassagem: forma.baixoDePassagem,
-      casas: forma.casas,
+      nome: a.nome, indice: a.indice, tipo: a.tipo,
+      grau: a.grau, baixo: a.baixo,
+      baixoDePassagem: a.baixoDePassagem,
+      casas: a.casas ? a.casas.slice() : undefined,
       chave: a.chave || chaveDoAcorde(a)
     };
 
@@ -917,14 +896,14 @@
     guardarMemoria(novo);
     if (estado.tomAuto) atualizarTomAuto();
     estado.selecionado = estado.sequencia.length - 1;
-    estado.mostrarVariacoes = true;   // abre direto para escolher o baixo
+    estado.mostrarVariacoes = false;
     estado.tiposAbertos = null;
     estado.filtroBaixo = null;
     $('tituloEscolha').textContent = 'Escolher o próximo acorde';
     pintarTudo();
-    avisar('<b>' + a.nome + '</b> repetido como <b>' + novo.nome + '</b>' +
+    avisar('<b>' + a.nome + '</b> repetido — cópia exata' +
            (novo.casas ? ' (' + Cavaco.comoTexto(novo.casas) + ')' : '') +
-           '. O nome mostra o baixo que soa; cada cartao guarda a sua forma.', 'ok');
+           '. Mesmo baixo e digitação; edite o cartão novo se quiser outro.', 'ok');
   }
 
   /* Troca o BAIXO de um cartão da sequência (painel "⇄ tipo").
@@ -1306,9 +1285,8 @@
         return;
       }
 
-      /* Repetir um acorde da sequencia. Copia o acorde (inclusive o
-         baixo trocado, se tiver) para o FIM da sequencia e abre a
-         faixa de posicoes, para voce escolher outra inversao. */
+      /* Repetir um acorde da sequencia: copia EXATAMENTE igual
+         (nome, baixo e digitacao) para o FIM da sequencia. */
       const rp = e.target.closest('[data-repetir]');
       if (rp) { repetirAcorde(Number(rp.dataset.repetir)); return; }
 

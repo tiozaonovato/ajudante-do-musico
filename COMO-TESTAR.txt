@@ -11,7 +11,7 @@ AJUDANTE DO MÚSICO — como abrir e testar
 3. Na sequência, "⇄ tipo" abre os BAIXOS do mesmo acorde:
    fundamental, terça, quinta, sétima (ex.: C7, C7/E, C7/G, C7/Bb)
    e uma fila tracejada de baixos de passagem (nota fora do acorde).
-   "⟳ repetir" repete o acorde já com outra forma/baixo.
+   "⟳ repetir" copia o acorde exatamente igual (mesmo baixo e digitação).
    Cada cartão guarda a sua digitação.
 
 4. O site LEMBRA a última versão de cada acorde: se você deixou o
