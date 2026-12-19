@@ -178,26 +178,24 @@ const Som = (function () {
   const RITMOS = {
     samba: {
       nome: 'Samba', compasso: [2, 4], confirmar: true,
-      descricao: 'Reconstruida da sua gravacao nova (batida-cavaco essa, ~91 BPM): a cabeca do 2o tempo e pulada, a "a do 1" antecipa, tempo forte solto e a primeira volta abafada. Confirme de ouvido.',
-      /* Medido de gravacoes/batida-cavaco essa-2026-12-19-18-57-44.webm:
-         ~91 BPM, semicolcheia = 165 ms, 8 posicoes por compasso 2/4.
-         Nos compassos estaveis o desenho e X x X X . x X x:
-         o passo 4 (cabeca do 2o tempo) quase nao soa — e o pulo
-         caracteristico desta levada; o passo 3 (a "a do 1") antecipa.
-         Passo 0: o mais forte e o que mais sustenta (~88ms+).
-         Passo 1: o mais curto (~40ms) e leve = abafado.
-         O passo 4 fica AUSENTE da lista = silencio (a mao continua
-         o movimento de semicolcheia, mas nao encosta nas cordas).
-         Jitter alto (~37ms): a colocacao exata pede o seu ouvido. */
-      ciclo: 8, decay: 0.25,
+      descricao: 'Calibrada ponto a ponto pelo grafico da sua gravacao (Am, ~91 BPM): forcas, duracoes e o balanco da sua mao (atrasos em ms) medidos e copiados. Confirme de ouvido.',
+      /* Comparacao lado a lado (gravacoes/batida-cavaco essa vs synth):
+         forcas relativas ao tempo forte, duracao de cada golpe e o
+         desvio de cada posicao em relacao a grade (o swing da mao)
+         foram medidos nos dois sinais e copiados para ca.
+         O passo 4 VOLTOU: na sua gravacao ele soa em ~metade dos
+         compassos, curto e de forca media - nao era silencio.
+         atraso = micro-timing medido da sua mao (ms). */
+      ciclo: 8, decay: 0.3,
       passos: [
-        { p: 0, dir: 'b', cordas: 'todas', peso: 1.0, decay: 0.45 },
-        { p: 1, dir: 'c', cordas: 'todas', peso: 0.6, abafado: true },
-        { p: 2, dir: 'b', cordas: 'todas', peso: 0.85 },
-        { p: 3, dir: 'c', cordas: 'todas', peso: 0.7 },
-        { p: 5, dir: 'c', cordas: 'todas', peso: 0.75 },
-        { p: 6, dir: 'b', cordas: 'todas', peso: 0.9 },
-        { p: 7, dir: 'c', cordas: 'todas', peso: 0.6 }
+        { p: 0, dir: 'b', cordas: 'todas', peso: 1.0,  decay: 0.44, atraso: -33 },
+        { p: 1, dir: 'c', cordas: 'todas', peso: 1.3,  abafado: true, decay: 0.10, atraso: 17 },
+        { p: 2, dir: 'b', cordas: 'todas', peso: 0.84, decay: 0.29, atraso: -9 },
+        { p: 3, dir: 'c', cordas: 'todas', peso: 0.67, decay: 0.30, atraso: 19 },
+        { p: 4, dir: 'b', cordas: 'todas', peso: 0.9,  decay: 0.17, atraso: 1 },
+        { p: 5, dir: 'c', cordas: 'todas', peso: 0.74, decay: 0.30, atraso: 10 },
+        { p: 6, dir: 'b', cordas: 'todas', peso: 0.93, decay: 0.25, atraso: -6 },
+        { p: 7, dir: 'c', cordas: 'todas', peso: 0.6,  decay: 0.29, atraso: 0 }
       ]
     },
     'samba-enredo': {
@@ -324,7 +322,7 @@ const Som = (function () {
     // cordas durante o golpe: chick percussivo curtissimo (0.07s) e
     // mais baixo — e a seta PRETA da batida do video. Normal = 0.3s
     // no samba (seco, mas soando) ou 0.55s nos ritmos que cantam.
-    const dur = abafado ? 0.07 : (decay || 0.55);
+    const dur = abafado ? (decay || 0.07) : (decay || 0.55);
     let cordas = (CORDAS[grupo] || CORDAS.todas).filter(c => notas[c] !== null && notas[c] !== undefined);
     if (!cordas.length) return;
     if (dir === 'c') cordas = cordas.slice().reverse();
@@ -412,7 +410,7 @@ const Som = (function () {
         const p = off + ev.p;
         if (p >= totalPassos) return;
         const i = Math.floor(p / passosPorAcorde);
-        palhetada(ac, seqSaida, passos[i].notas, inicio + p * passoDur,
+        palhetada(ac, seqSaida, passos[i].notas, inicio + p * passoDur + (ev.atraso || 0) / 1000,
                   ev.dir, ev.cordas, ev.peso, ev.decay || ritmo.decay, ev.abafado);
       });
     }
