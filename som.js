@@ -177,27 +177,25 @@ const Som = (function () {
 
   const RITMOS = {
     samba: {
-      nome: 'Samba', compasso: [2, 4], confirmar: false,
-      descricao: 'Batida do video do Rodrigo Cordeiro: 2 palhetadas por compasso, cada uma ↓↑↓↑ com a ultima seta PRETA = abafada (mao encosta nas cordas, chick percussivo).',
-      /* Fonte: youtube.com/shorts/V1SVmiakuJ4 (Rodrigo Cordeiro),
-         "2 palhetadas de samba e pagode no cavaquinho". A faixa de
-         setas do video, lida na tela ampliada:
-           ↓ ↑ ↓ ↑(preta)  ↓ ↑ ↓ ↑(preta)
-         8 semicolcheias = um compasso de 2/4. A seta preta NAO e
-         silencio: e golpe ABAFADO de proposito — a mão que abafa
-         transforma o acorde num chick curto e seco. Por isso o
-         evento tem abafado:true (dur 0.07s, volume menor), nao
-         ausencia de evento. */
-      ciclo: 8, decay: 0.3,
+      nome: 'Samba', compasso: [2, 4], confirmar: true,
+      descricao: 'Reconstruida das suas 3 gravacoes (Am 7-5-5-7, 100 BPM): semicolcheias continuas, tempo forte solto, abafados curtos no meio e uma volta bem leve. Confirme de ouvido.',
+      /* Medido dos 3 arquivos em gravacoes/ (batida-cavaco-*.webm):
+         100 BPM, grade de semicolcheia = 150 ms, 8 golpes por compasso
+         de 2/4. O tempo forte e o golpe que mais aparece e o que
+         sustenta (deixa soar). Os golpes do meio sao curtos/abafados
+         (chick percussivo). Ha um ponto bem mais fraco e esparso (a
+         volta leve). A colocacao exata dos abafados e aproximada:
+         CONFIRME DE OUVIDO e me diga o que ajustar. */
+      ciclo: 8, decay: 0.28,
       passos: [
-        { p: 0, dir: 'b', cordas: 'todas', peso: 1.0 },
-        { p: 1, dir: 'c', cordas: 'todas', peso: 0.7 },
-        { p: 2, dir: 'b', cordas: 'todas', peso: 0.85 },
-        { p: 3, dir: 'c', cordas: 'todas', peso: 0.5, abafado: true },
-        { p: 4, dir: 'b', cordas: 'todas', peso: 0.95 },
-        { p: 5, dir: 'c', cordas: 'todas', peso: 0.7 },
-        { p: 6, dir: 'b', cordas: 'todas', peso: 0.85 },
-        { p: 7, dir: 'c', cordas: 'todas', peso: 0.5, abafado: true }
+        { p: 0, dir: 'b', cordas: 'todas', peso: 1.0, decay: 0.5 },
+        { p: 1, dir: 'c', cordas: 'todas', peso: 0.65 },
+        { p: 2, dir: 'b', cordas: 'todas', peso: 0.75 },
+        { p: 3, dir: 'c', cordas: 'todas', peso: 0.7, abafado: true },
+        { p: 4, dir: 'b', cordas: 'todas', peso: 0.5, abafado: true },
+        { p: 5, dir: 'c', cordas: 'todas', peso: 0.3, abafado: true },
+        { p: 6, dir: 'b', cordas: 'todas', peso: 0.75 },
+        { p: 7, dir: 'c', cordas: 'todas', peso: 0.6 }
       ]
     },
     'samba-enredo': {
@@ -413,7 +411,7 @@ const Som = (function () {
         if (p >= totalPassos) return;
         const i = Math.floor(p / passosPorAcorde);
         palhetada(ac, seqSaida, passos[i].notas, inicio + p * passoDur,
-                  ev.dir, ev.cordas, ev.peso, ritmo.decay, ev.abafado);
+                  ev.dir, ev.cordas, ev.peso, ev.decay || ritmo.decay, ev.abafado);
       });
     }
     passos.forEach((passo, i) => {
