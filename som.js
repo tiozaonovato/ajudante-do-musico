@@ -198,6 +198,36 @@ const Som = (function () {
         { p: 14, dir: 'b', cordas: 'todas',  peso: 0.9,  decay: 0.30 }
       ]
     },
+    'samba-2': {
+      nome: 'Samba 2 (vaivém contínuo)', compasso: [2, 4], confirmar: true, antecipar: true,
+      descricao: 'Opção 2 da partitura do usuário (Cavaco, 2/4, ♩=80): palhetada CONTÍNUA em semicolcheias, ↓ e ↑ alternando sem parar — diferente do Samba 1, que é esparso e sincopado. ↓ pleno, ↑ leve nas agudas. Os x (abafados) da partitura ainda a marcar: confirme de ouvido quais tempos abafar.',
+      /* Leitura da partitura da opção 2 (2026-12-20):
+         V = ↓ e ∧ = ↑ alternando em TODAS as 16 semicolcheias
+         (2 compassos de 2/4). Cabeças x = abafado; acordes
+         empilhados = pleno. Nesta primeira versão todos os golpes
+         soam (↓ pleno / ↑ leve) para ouvir a diferença de densidade
+         contra o Samba 1; as posições exatas dos x pedem o ouvido
+         do usuário (ou reenvio da imagem) antes de marcar abafado. */
+      ciclo: 16, decay: 0.22,
+      passos: [
+        { p: 0,  dir: 'b', cordas: 'todas',  peso: 1.0,  decay: 0.24 },
+        { p: 1,  dir: 'c', cordas: 'agudas', peso: 0.5,  decay: 0.12 },
+        { p: 2,  dir: 'b', cordas: 'todas',  peso: 0.85, decay: 0.22 },
+        { p: 3,  dir: 'c', cordas: 'agudas', peso: 0.5,  decay: 0.12 },
+        { p: 4,  dir: 'b', cordas: 'todas',  peso: 0.85, decay: 0.22 },
+        { p: 5,  dir: 'c', cordas: 'agudas', peso: 0.5,  decay: 0.12 },
+        { p: 6,  dir: 'b', cordas: 'todas',  peso: 0.85, decay: 0.22 },
+        { p: 7,  dir: 'c', cordas: 'agudas', peso: 0.5,  decay: 0.12 },
+        { p: 8,  dir: 'b', cordas: 'todas',  peso: 1.0,  decay: 0.24 },
+        { p: 9,  dir: 'c', cordas: 'agudas', peso: 0.5,  decay: 0.12 },
+        { p: 10, dir: 'b', cordas: 'todas',  peso: 0.85, decay: 0.22 },
+        { p: 11, dir: 'c', cordas: 'agudas', peso: 0.5,  decay: 0.12 },
+        { p: 12, dir: 'b', cordas: 'todas',  peso: 0.85, decay: 0.22 },
+        { p: 13, dir: 'c', cordas: 'agudas', peso: 0.5,  decay: 0.12 },
+        { p: 14, dir: 'b', cordas: 'todas',  peso: 0.85, decay: 0.22 },
+        { p: 15, dir: 'c', cordas: 'agudas', peso: 0.5,  decay: 0.12 }
+      ]
+    },
     choro: {
       nome: 'Choro (chorinho)', compasso: [2, 4], confirmar: true,
       descricao: 'Choro e 2/4 (binario), nao 3/4: semicolcheias constantes alternando baixo/cima, como em Doce de Coco e Pedacinhos do Ceu. Aproximacao.',
