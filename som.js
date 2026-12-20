@@ -178,31 +178,24 @@ const Som = (function () {
   const RITMOS = {
     samba: {
       nome: 'Samba', compasso: [2, 4], confirmar: true, antecipar: true,
-      descricao: 'Partitura de percussao do usuario (2/4, 16 semicolcheias): D D E D | D E D E | D E D E | D D E D. D = descida plena; E = subida leve nas agudas; X (3,6,10,15) = abafado percussivo (preenchimento); nota cheia = golpe central (acento). Confirme de ouvido.',
-      /* Leitura da partitura (2026-12-20):
-         D D E D | D E D E | D E D E | D D E D
-         D = direita = descida PLENA (todas as cordas);
-         E = esquerda = subida leve (so as agudas);
-         X = preenchimento = abafado percussivo em 3,6,10,15;
-         nota cheia = rim shot / golpe central = acento. */
+      descricao: 'Samba classico do metodo (2/4, ex. Ai que saudade da Amelia): setas ↓↓ | ↓↑↓ | ↓↓ | ↑↓ em 16 semicolcheias; os x sao o desenho do acorde (soam, nao abafado). ↓ pleno, ↑ leve nas agudas; ligaduras em 7 e 11 seguram o som. Confirme de ouvido.',
+      /* Leitura da partitura do metodo (2026-12-20):
+         ↓↓ | ↓↑↓ | ↓↓ | ↑↓  (9 palhetadas em 16 semicolcheias)
+         0,2 = ↓ colcheias; 4 = ↓ colcheia; 6 = ↑ semicolcheia;
+         7 = ↓ semicolcheia LIGADA (decai longo); 10,11 = ↓ (11 ligada);
+         13 = ↑; 14 = ↓ colcheia. x = desenho de acorde (soa).
+         Silencios: 1,3,5,8,9,12,15. */
       ciclo: 16, decay: 0.3,
       passos: [
         { p: 0,  dir: 'b', cordas: 'todas',  peso: 1.0,  decay: 0.30 },
-        { p: 1,  dir: 'b', cordas: 'todas',  peso: 0.9,  decay: 0.28 },
-        { p: 2,  dir: 'c', cordas: 'agudas', peso: 0.6,  decay: 0.18 },
-        { p: 3,  dir: 'b', cordas: 'todas',  peso: 0.5,  decay: 0.06, abafado: true },
-        { p: 4,  dir: 'b', cordas: 'todas',  peso: 0.9,  decay: 0.28 },
-        { p: 5,  dir: 'c', cordas: 'agudas', peso: 0.6,  decay: 0.18 },
-        { p: 6,  dir: 'b', cordas: 'todas',  peso: 0.5,  decay: 0.06, abafado: true },
-        { p: 7,  dir: 'c', cordas: 'agudas', peso: 0.6,  decay: 0.18 },
-        { p: 8,  dir: 'b', cordas: 'todas',  peso: 1.0,  decay: 0.30 },
-        { p: 9,  dir: 'c', cordas: 'agudas', peso: 0.6,  decay: 0.18 },
-        { p: 10, dir: 'b', cordas: 'todas',  peso: 0.5,  decay: 0.06, abafado: true },
-        { p: 11, dir: 'c', cordas: 'agudas', peso: 0.6,  decay: 0.18 },
-        { p: 12, dir: 'b', cordas: 'todas',  peso: 0.9,  decay: 0.28 },
-        { p: 13, dir: 'b', cordas: 'todas',  peso: 0.9,  decay: 0.28 },
-        { p: 14, dir: 'c', cordas: 'agudas', peso: 0.6,  decay: 0.18 },
-        { p: 15, dir: 'b', cordas: 'todas',  peso: 0.5,  decay: 0.06, abafado: true }
+        { p: 2,  dir: 'b', cordas: 'todas',  peso: 0.9,  decay: 0.30 },
+        { p: 4,  dir: 'b', cordas: 'todas',  peso: 0.9,  decay: 0.30 },
+        { p: 6,  dir: 'c', cordas: 'agudas', peso: 0.6,  decay: 0.18 },
+        { p: 7,  dir: 'b', cordas: 'todas',  peso: 0.8,  decay: 0.40 },
+        { p: 10, dir: 'b', cordas: 'todas',  peso: 0.9,  decay: 0.18 },
+        { p: 11, dir: 'b', cordas: 'todas',  peso: 0.8,  decay: 0.40 },
+        { p: 13, dir: 'c', cordas: 'agudas', peso: 0.6,  decay: 0.18 },
+        { p: 14, dir: 'b', cordas: 'todas',  peso: 0.9,  decay: 0.30 }
       ]
     },
     choro: {
