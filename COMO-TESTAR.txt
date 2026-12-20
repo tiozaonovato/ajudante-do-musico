@@ -20,8 +20,8 @@ AJUDANTE DO MÚSICO — como abrir e testar
    versão lembrada. "Limpar tudo" zera a memória.
 
 5. "▶ Tocar sequência" toca a sequência inteira na batida do
-   cavaquinho. Escolha o COMPASSO (2/4, 3/4, 4/4), o RITMO (samba,
-   samba 2 vaivém contínuo, choro, maxixe, forro, ijexa,
+   cavaquinho. Escolha o COMPASSO (2/4, 3/4, 4/4), o RITMO (palhetada 01,
+   palhetada 02 vaivém teste, choro, maxixe, forro, ijexa,
    marcha, valsa, bossa, balada). Escolher o ritmo ajusta o compasso,
    a VELOCIDADE (BPM) e quantos compassos cada acorde dura.
    O cartão que está soando fica destacado. O som é sintético

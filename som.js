@@ -177,7 +177,7 @@ const Som = (function () {
 
   const RITMOS = {
     samba: {
-      nome: 'Samba', compasso: [2, 4], confirmar: true, antecipar: true,
+      nome: 'Palhetada 01 (método — a melhor até agora)', compasso: [2, 4], confirmar: true, antecipar: true,
       descricao: 'Samba classico do metodo (2/4, ex. Ai que saudade da Amelia): setas ↓↓ | ↓↑↓ | ↓↓ | ↑↓ em 16 semicolcheias; os x sao o desenho do acorde (soam, nao abafado). ↓ pleno, ↑ leve nas agudas; ligaduras em 7 e 11 seguram o som. Confirme de ouvido.',
       /* Leitura da partitura do metodo (2026-12-20):
          ↓↓ | ↓↑↓ | ↓↓ | ↑↓  (9 palhetadas em 16 semicolcheias)
@@ -199,7 +199,7 @@ const Som = (function () {
       ]
     },
     'samba-2': {
-      nome: 'Samba 2 (vaivém contínuo)', compasso: [2, 4], confirmar: true, antecipar: true,
+      nome: 'Palhetada 02 (vaivém — teste)', compasso: [2, 4], confirmar: true, antecipar: true,
       descricao: 'Opção 2 da partitura do usuário (Cavaco, 2/4, ♩=80): palhetada CONTÍNUA em semicolcheias, ↓ e ↑ alternando sem parar — diferente do Samba 1, que é esparso e sincopado. ↓ pleno, ↑ leve nas agudas. Os x (abafados) da partitura ainda a marcar: confirme de ouvido quais tempos abafar.',
       /* Leitura da partitura da opção 2 (2026-12-20):
          V = ↓ e ∧ = ↑ alternando em TODAS as 16 semicolcheias
