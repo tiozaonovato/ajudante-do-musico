@@ -178,7 +178,7 @@ const Som = (function () {
   const RITMOS = {
     samba: {
       nome: 'Samba', compasso: [2, 4], confirmar: true, antecipar: true,
-      descricao: 'Tempos do Cifra & Braco (16 semicolcheias) + alternancia grave/agudo dos tecladistas: cabeca do compasso = acorde pleno; descidas do meio = so o par grave (o tum); subidas = so o par agudo, leve (o ta); x = percussivo. Confirme de ouvido.',
+      descricao: 'Grade ditada pelo usuario: ↓x↓x | ↓x(↓)↑ | ↓x(↓)↑ | (↓)↑↓x (16 semicolcheias, 2 compassos de 2/4). Cabeca do compasso = acorde pleno; descidas do meio = par grave; subidas = par agudo leve; x = percussivo; (↓) = raspada leve. Confirme de ouvido.',
       /* Duas fontes cruzadas:
          1. TEMPOS/ACENTOS: grade documentada do Cifra & Braco
             (samba-enredo cavaco): ↓x(↓)↑ (↓)↑↓x | ↓x↓x ↓x(↓)↑,
@@ -195,24 +195,30 @@ const Som = (function () {
               subidas (3, 5, 15) = par AGUDO (Si-Re), leve;
               x (1, 7, 9, 11, 13) = percussao de corda morta.
          A troca de acorde antecipa na ultima palhetada do compasso. */
+      /* Grade ditada pelo usuario (2026-12-20):
+           ↓x↓x | ↓x(↓)↑ | ↓x(↓)↑ | (↓)↑↓x
+         Registro pela convencao dos tecladistas: cabeca do compasso
+         (0, 8) = pleno; ↓ do meio (2, 4, 14) = par grave; ↑ (7, 11, 13)
+         = par agudo leve; (↓) (6, 10, 12) = raspada leve no grave;
+         x (1, 3, 5, 9, 15) = percussao de corda morta. */
       ciclo: 16, decay: 0.3,
       passos: [
         { p: 0,  dir: 'b', cordas: 'todas',  peso: 1.0,  decay: 0.30 },
         { p: 1,  dir: 'b', cordas: 'todas',  peso: 0.5,  decay: 0.06, abafado: true },
-        { p: 2,  dir: 'b', cordas: 'graves', peso: 0.25, decay: 0.09 },
-        { p: 3,  dir: 'c', cordas: 'agudas', peso: 0.6,  decay: 0.18 },
-        { p: 4,  dir: 'b', cordas: 'graves', peso: 0.25, decay: 0.09 },
-        { p: 5,  dir: 'c', cordas: 'agudas', peso: 0.6,  decay: 0.18 },
-        { p: 6,  dir: 'b', cordas: 'graves', peso: 0.9,  decay: 0.28 },
-        { p: 7,  dir: 'b', cordas: 'todas',  peso: 0.5,  decay: 0.06, abafado: true },
+        { p: 2,  dir: 'b', cordas: 'graves', peso: 0.9,  decay: 0.28 },
+        { p: 3,  dir: 'b', cordas: 'todas',  peso: 0.5,  decay: 0.06, abafado: true },
+        { p: 4,  dir: 'b', cordas: 'graves', peso: 0.9,  decay: 0.28 },
+        { p: 5,  dir: 'b', cordas: 'todas',  peso: 0.5,  decay: 0.06, abafado: true },
+        { p: 6,  dir: 'b', cordas: 'graves', peso: 0.25, decay: 0.09 },
+        { p: 7,  dir: 'c', cordas: 'agudas', peso: 0.6,  decay: 0.18 },
         { p: 8,  dir: 'b', cordas: 'todas',  peso: 1.0,  decay: 0.30 },
         { p: 9,  dir: 'b', cordas: 'todas',  peso: 0.5,  decay: 0.06, abafado: true },
-        { p: 10, dir: 'b', cordas: 'graves', peso: 0.9,  decay: 0.28 },
-        { p: 11, dir: 'b', cordas: 'todas',  peso: 0.5,  decay: 0.06, abafado: true },
-        { p: 12, dir: 'b', cordas: 'graves', peso: 0.95, decay: 0.30 },
-        { p: 13, dir: 'b', cordas: 'todas',  peso: 0.5,  decay: 0.06, abafado: true },
-        { p: 14, dir: 'b', cordas: 'graves', peso: 0.25, decay: 0.09 },
-        { p: 15, dir: 'c', cordas: 'agudas', peso: 0.6,  decay: 0.18 }
+        { p: 10, dir: 'b', cordas: 'graves', peso: 0.25, decay: 0.09 },
+        { p: 11, dir: 'c', cordas: 'agudas', peso: 0.6,  decay: 0.18 },
+        { p: 12, dir: 'b', cordas: 'graves', peso: 0.25, decay: 0.09 },
+        { p: 13, dir: 'c', cordas: 'agudas', peso: 0.6,  decay: 0.18 },
+        { p: 14, dir: 'b', cordas: 'graves', peso: 0.9,  decay: 0.28 },
+        { p: 15, dir: 'b', cordas: 'todas',  peso: 0.5,  decay: 0.06, abafado: true }
       ]
     },
     choro: {
