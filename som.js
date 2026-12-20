@@ -177,32 +177,41 @@ const Som = (function () {
 
   const RITMOS = {
     samba: {
-      nome: 'Samba', compasso: [2, 4], confirmar: false, antecipar: true,
-      descricao: 'Grade copiada do Cifra & Braco (samba-enredo cavaco): ↓x(↓)↑ (↓)↑↓x | ↓x↓x ↓x(↓)↑. 16 semicolcheias em 2 compassos de 2/4. ↓ pleno, ↑ leve nas agudas, x abafado percussivo, (↓) fantasma. O acorde novo antecipa na ultima palhetada do compasso.',
-      /* Fonte: https://cifraebraco.app/cavaquinho/batidas/samba_enredo_cavaco/
-         "Tempo a tempo, uma marca por semicolcheia:
-          ↓x(↓)↑ (↓)↑↓x | ↓x↓x ↓x(↓)↑"
-         16 golpes: 4 na cabeca dos tempos (0,4,8,12), 12 entre eles.
-         x = percussao de corda morta, NAO acorde. (↓) = raspada leve.
-         ↑ mais leve e so nas agudas. A troca de acorde cai no ultimo
-         instante do compasso (antecipar: true), como a pagina ensina. */
+      nome: 'Samba', compasso: [2, 4], confirmar: true, antecipar: true,
+      descricao: 'Tempos do Cifra & Braco (16 semicolcheias) + alternancia grave/agudo dos tecladistas: cabeca do compasso = acorde pleno; descidas do meio = so o par grave (o tum); subidas = so o par agudo, leve (o ta); x = percussivo. Confirme de ouvido.',
+      /* Duas fontes cruzadas:
+         1. TEMPOS/ACENTOS: grade documentada do Cifra & Braco
+            (samba-enredo cavaco): ↓x(↓)↑ (↓)↑↓x | ↓x↓x ↓x(↓)↑,
+            16 semicolcheias em 2 compassos de 2/4.
+         2. REGISTRO: tecnica dos tecladistas que simulam cavaco
+            (videos do usuario, Yamaha PSR SX600 etc.): alternam
+            mao esquerda no GRAVE e direita no AGUDO. O ouvido le
+            essa alternancia de registro + os intervalos como
+            palhetada. Antes quase tudo tocava 'todas' (4 cordas)
+            e soava cheio demais, sem balanco. Agora:
+              cabeca do compasso (0, 8) = acorde pleno (todas);
+              descidas do meio (6, 10, 12) = par GRAVE (Re-Sol);
+              fantasmas (2, 4, 14) = par grave, raspada leve;
+              subidas (3, 5, 15) = par AGUDO (Si-Re), leve;
+              x (1, 7, 9, 11, 13) = percussao de corda morta.
+         A troca de acorde antecipa na ultima palhetada do compasso. */
       ciclo: 16, decay: 0.3,
       passos: [
         { p: 0,  dir: 'b', cordas: 'todas',  peso: 1.0,  decay: 0.30 },
         { p: 1,  dir: 'b', cordas: 'todas',  peso: 0.5,  decay: 0.06, abafado: true },
-        { p: 2,  dir: 'b', cordas: 'todas',  peso: 0.25, decay: 0.09 },
+        { p: 2,  dir: 'b', cordas: 'graves', peso: 0.25, decay: 0.09 },
         { p: 3,  dir: 'c', cordas: 'agudas', peso: 0.6,  decay: 0.18 },
-        { p: 4,  dir: 'b', cordas: 'todas',  peso: 0.25, decay: 0.09 },
+        { p: 4,  dir: 'b', cordas: 'graves', peso: 0.25, decay: 0.09 },
         { p: 5,  dir: 'c', cordas: 'agudas', peso: 0.6,  decay: 0.18 },
-        { p: 6,  dir: 'b', cordas: 'todas',  peso: 0.9,  decay: 0.28 },
+        { p: 6,  dir: 'b', cordas: 'graves', peso: 0.9,  decay: 0.28 },
         { p: 7,  dir: 'b', cordas: 'todas',  peso: 0.5,  decay: 0.06, abafado: true },
         { p: 8,  dir: 'b', cordas: 'todas',  peso: 1.0,  decay: 0.30 },
         { p: 9,  dir: 'b', cordas: 'todas',  peso: 0.5,  decay: 0.06, abafado: true },
-        { p: 10, dir: 'b', cordas: 'todas',  peso: 0.9,  decay: 0.28 },
+        { p: 10, dir: 'b', cordas: 'graves', peso: 0.9,  decay: 0.28 },
         { p: 11, dir: 'b', cordas: 'todas',  peso: 0.5,  decay: 0.06, abafado: true },
-        { p: 12, dir: 'b', cordas: 'todas',  peso: 0.95, decay: 0.30 },
+        { p: 12, dir: 'b', cordas: 'graves', peso: 0.95, decay: 0.30 },
         { p: 13, dir: 'b', cordas: 'todas',  peso: 0.5,  decay: 0.06, abafado: true },
-        { p: 14, dir: 'b', cordas: 'todas',  peso: 0.25, decay: 0.09 },
+        { p: 14, dir: 'b', cordas: 'graves', peso: 0.25, decay: 0.09 },
         { p: 15, dir: 'c', cordas: 'agudas', peso: 0.6,  decay: 0.18 }
       ]
     },
