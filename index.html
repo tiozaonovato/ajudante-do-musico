@@ -22,16 +22,30 @@
   <section class="cartao">
     <h2>Tom da música</h2>
     <div class="linha-escolha">
-      <div class="campo">
+      <div class="campo escondido">
         <label for="selTom">Tom</label>
         <select id="selTom"></select>
       </div>
-      <div class="campo">
+      <div class="campo escondido">
         <label for="selModo">Modo</label>
         <select id="selModo">
           <option value="maior">Maior</option>
           <option value="menor">Menor</option>
         </select>
+      </div>
+      <div class="tom-botoes" id="tomBotoes"></div>
+      <div class="tom-passo2 escondido" id="tomPasso2">
+        <div class="campo">
+          <label id="rotuloQualNota">Qual nota?</label>
+          <div class="tom-botoes" id="tomVariantes"></div>
+        </div>
+        <div class="campo">
+          <label>Modo</label>
+          <div class="tom-botoes">
+            <button type="button" class="btn-tom" data-modo="maior">Maior</button>
+            <button type="button" class="btn-tom" data-modo="menor">Menor</button>
+          </div>
+        </div>
       </div>
       <p class="nota-tom">
         As sugestões e os graus seguem o tom escolhido aqui. O acorde que você

@@ -1060,6 +1060,7 @@
       estado.tiposAbertos = null;
       atualizarTomAuto();
       pintarTudo();
+      pintarBotoesTom();
       avisar('Sem tom definido: as sugestões vêm dos <b>tons possíveis</b> ' +
         'da sua sequência, e o tom provável aparece no topo.', 'ok');
       return;
@@ -1078,6 +1079,104 @@
     pintarTudo();
     avisar('Tom da música: <b>' + nomeDoTom() + '</b>. ' +
       'Sugestões e graus agora seguem este tom.', 'ok');
+    pintarBotoesTom();
+  }
+
+  /* ============================================================
+     TOM EM DOIS PASSOS (botões)
+     ------------------------------------------------------------
+     Passo 1: 8 botões — "Não sei o tom" + as 7 letras. O clicado
+     fica verde. Passo 2 (só após escolher uma letra): as variantes
+     daquela letra (natural / # / b, quando existem) + Maior/Menor.
+     Os seletores antigos (selTom/selModo) continuam no DOM, escondidos:
+     os botões os atualizam e disparam 'change', então mudarTom() e
+     tudo que já os usava segue funcionando igual. */
+  const LETRAS_TOM = [
+    { letra: 'C', natural: 0 }, { letra: 'D', natural: 2 }, { letra: 'E', natural: 4 },
+    { letra: 'F', natural: 5 }, { letra: 'G', natural: 7 }, { letra: 'A', natural: 9 },
+    { letra: 'B', natural: 11 }
+  ];
+  /* Mapa explicito nota -> letra. A tecla preta entre Do e Re (1)
+     pertence a Do (Do#); o Reb aparece como variante da letra Re.
+     Sem este mapa fixo, Mi# (5) caia em Mi antes de Fa ser testado. */
+  const LETRA_DA_TONICA = ['C','C','D','D','E','F','F','G','G','A','A','B'];
+  const TECLAS_PRETAS = [1, 3, 6, 8, 10];
+  function letraDaTonica(indice) {
+    return LETRA_DA_TONICA[((indice % 12) + 12) % 12];
+  }
+  function variantesDaLetra(letra) {
+    const l = LETRAS_TOM.find(x => x.letra === letra);
+    const partes = [];
+    const abaixo = (l.natural + 11) % 12;
+    if (TECLAS_PRETAS.includes(abaixo)) partes.push({ i: abaixo, tipo: 'bemol' });
+    partes.push({ i: l.natural, tipo: 'natural' });
+    const acima = (l.natural + 1) % 12;
+    if (TECLAS_PRETAS.includes(acima)) partes.push({ i: acima, tipo: 'sustenido' });
+    return partes.map(x => {
+      const sust = nomeNota(x.i, false);
+      const bem = nomeNota(x.i, true);
+      let rotulo = sust;
+      if (x.tipo === 'bemol') rotulo = bem + '/' + sust;
+      else if (x.tipo === 'sustenido' && bem !== sust) rotulo = sust + '/' + bem;
+      return { indice: x.i, rotulo };
+    });
+  }
+  function montarBotoesTom() {
+    $('tomBotoes').innerHTML =
+      '<button type="button" class="btn-tom btn-tom-auto" data-letra="auto">Não sei o tom</button>' +
+      LETRAS_TOM.map(l =>
+        '<button type="button" class="btn-tom" data-letra="' + l.letra + '">' +
+        nomeNota(l.natural, false) + '</button>').join('');
+    $('tomBotoes').addEventListener('click', e => {
+      const b = e.target.closest('[data-letra]');
+      if (!b) return;
+      const letra = b.dataset.letra;
+      if (letra === 'auto') {
+        estado.letraTom = null;
+        $('selTom').value = 'auto';
+      } else {
+        estado.letraTom = letra;
+        const nat = LETRAS_TOM.find(x => x.letra === letra).natural;
+        $('selTom').value = String(nat);
+        // Vindo do "Não sei o tom", entra Maior por padrão; trocando
+        // de letra dentro do modo manual, mantém o modo escolhido.
+        if (estado.tomAuto) $('selModo').value = 'maior';
+      }
+      $('selTom').dispatchEvent(new Event('change'));
+    });
+    $('tomVariantes').addEventListener('click', e => {
+      const b = e.target.closest('[data-indice]');
+      if (!b) return;
+      $('selTom').value = b.dataset.indice;
+      $('selTom').dispatchEvent(new Event('change'));
+    });
+    $('tomPasso2').addEventListener('click', e => {
+      const b = e.target.closest('[data-modo]');
+      if (!b) return;
+      $('selModo').value = b.dataset.modo;
+      $('selModo').dispatchEvent(new Event('change'));
+    });
+    pintarBotoesTom();
+  }
+  function pintarBotoesTom() {
+    const auto = estado.tomAuto;
+    let letra = null;
+    if (!auto) {
+      letra = estado.letraTom;
+      if (!letra || !variantesDaLetra(letra).some(v => v.indice === estado.tonica)) {
+        letra = letraDaTonica(estado.tonica);
+      }
+    }
+    document.querySelectorAll('#tomBotoes [data-letra]').forEach(b =>
+      b.classList.toggle('ativo', auto ? b.dataset.letra === 'auto' : b.dataset.letra === letra));
+    if (auto) { $('tomPasso2').classList.add('escondido'); return; }
+    $('tomPasso2').classList.remove('escondido');
+    $('rotuloQualNota').textContent = 'Qual ' + nomeNota(LETRAS_TOM.find(x => x.letra === letra).natural, false) + '?';
+    $('tomVariantes').innerHTML = variantesDaLetra(letra).map(v =>
+      '<button type="button" class="btn-tom' + (v.indice === estado.tonica ? ' ativo' : '') +
+      '" data-indice="' + v.indice + '">' + v.rotulo + '</button>').join('');
+    document.querySelectorAll('#tomPasso2 [data-modo]').forEach(b =>
+      b.classList.toggle('ativo', b.dataset.modo === estado.modo));
   }
 
   /* ============================================================
@@ -1181,6 +1280,7 @@
     atualizarBadgeTom();
     $('selTom').addEventListener('change', mudarTom);
     $('selModo').addEventListener('change', mudarTom);
+    montarBotoesTom();
 
     $('selNota').addEventListener('change', () => { atualizarPrevia(); avisar('', 'ok'); });
     $('selTipo').addEventListener('change', () => { atualizarPrevia(); avisar('', 'ok'); });

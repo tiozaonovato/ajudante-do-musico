@@ -419,6 +419,25 @@ svg.braco text { font-family: system-ui, "Segoe UI", sans-serif; }
 
 .escondido { display: none !important; }
 
+/* Tom em dois passos: botões grandes. O clicado fica verde. */
+.tom-botoes { display: flex; gap: 8px; flex-wrap: wrap; }
+.btn-tom {
+  padding: 10px 16px; font-size: 15px; font-weight: 600;
+  border: 1px solid var(--linha); border-radius: 10px;
+  background: var(--papel); color: var(--tinta); cursor: pointer;
+  transition: background .12s, border-color .12s;
+}
+.btn-tom:hover { border-color: var(--destaque); background: var(--destaque-cl); }
+.btn-tom.ativo {
+  background: var(--destaque); border-color: var(--destaque); color: #fff;
+}
+.btn-tom-auto { font-weight: 500; }
+.tom-passo2 {
+  display: flex; gap: 22px; flex-wrap: wrap; align-items: flex-end;
+  margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--linha);
+  width: 100%;
+}
+
 /* Aviso discreto de que a memoria da ultima versao foi usada:
    o acorde entrou diferente do nome clicado porque o site lembrou
    como voce o tinha deixado. Texto menor, dentro do aviso verde. */
@@ -452,6 +471,10 @@ svg.braco text { font-family: system-ui, "Segoe UI", sans-serif; }
   select, input[type=text], input[type=number] { width: 100%; min-width: 0; font-size: 16px; }
   .linha-escolha button, .linha-digitar button { width: 100%; padding: 12px 14px; }
   .nota-tom { max-width: none; align-self: stretch; }
+  .tom-botoes { gap: 6px; }
+  .btn-tom { flex: 1 1 auto; padding: 12px 10px; font-size: 16px; min-width: 60px; }
+  .btn-tom-auto { flex-basis: 100%; }
+  .tom-passo2 { flex-direction: column; align-items: stretch; gap: 12px; }
   .previa { width: 100%; justify-content: center; }
 
   /* Bolhas: continuam nos tres tamanhos, mas mais juntas para

@@ -51,8 +51,11 @@ I de Dó maior, IV de Sol maior ou V de Fá maior). As sugestões vêm
 desses tons, ordenadas por probabilidade, cada uma mostrando de
 qual tom veio. A cada acorde novo os tons que não combinam saem,
 e o mais provável aparece no topo como "tom provável" — sem
-obrigar confirmação. Se você souber o tom, escolha-o no seletor
-(12 tons × maior/menor) e as sugestões seguem só aquele tom.
+obrigar confirmação. Se você souber o tom, escolha em dois passos:
+primeiro clique numa das 7 letras (Dó, Ré, Mi, Fá, Sol, Lá, Si) —
+ou em "Não sei o tom"; depois aparecem embaixo as variantes daquela
+letra (natural / sustenido / bemol, quando existem) e Maior/Menor.
+O botão clicado fica verde. As sugestões seguem só o tom escolhido.
 
 Na sequência, clique em qualquer acorde para selecioná-lo (fica verde)
 e editá-lo: trocar o baixo, a forma, repetir ou remover (✕).
